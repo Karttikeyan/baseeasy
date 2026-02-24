@@ -156,6 +156,7 @@ export default function Home() {
                     </svg>
                   </div>
                   <p className="text-[10px] font-semibold text-white">Open Source</p>
+                  <a href="https://github.com/Karttikeyan/creator-vault-frontend" target="_blank" rel="noopener noreferrer" className="text-[9px] text-[#0052FF] hover:text-blue-300 transition-colors">View on GitHub</a>
                 </div>
               </div>
             </div>

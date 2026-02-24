@@ -1,0 +1,1044 @@
+'use client';
+import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { useAccount } from 'wagmi';
+import AnimatedBackground from '../components/AnimatedBackground';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useState, useEffect } from 'react';
+import { useCreateVault, useFundRewards, useUpdateAPR, useApproveToken } from '../../hooks/useVaultActions';
+import { useCreatorVaults, useVaultInfo, useStakersCount, useRewardsPool, useTokenInfo } from '../../hooks/useVaultData';
+import { isAddress, parseUnits } from 'viem';
+import { getContractAddresses } from '../../contracts/addresses';
+import { useChainId } from 'wagmi';
+
+export default function CreatorDashboard() {
+  const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  const addresses = getContractAddresses(chainId);
+  const [selectedView, setSelectedView] = useState<'overview' | 'deploy' | 'manage' | 'analytics'>('overview');
+
+  // Deploy form states
+  const [tokenAddress, setTokenAddress] = useState('');
+  const [apr, setApr] = useState('20');
+  const [bronzeTier, setBronzeTier] = useState('100');
+  const [silverTier, setSilverTier] = useState('500');
+  const [goldTier, setGoldTier] = useState('2000');
+
+  // Benefits states
+  const [bronzeBenefits, setBronzeBenefits] = useState<string[]>(['']);
+  const [silverBenefits, setSilverBenefits] = useState<string[]>(['']);
+  const [goldBenefits, setGoldBenefits] = useState<string[]>(['']);
+
+  // Manage form states
+  const [fundAmount, setFundAmount] = useState('');
+  const [newApr, setNewApr] = useState('');
+  const [approveStep, setApproveStep] = useState<'idle' | 'approving' | 'funding'>('idle');
+
+  // Get creator's vaults
+  const { vaults } = useCreatorVaults(address);
+  const hasVault = vaults && vaults.length > 0;
+  const primaryVault = hasVault ? vaults[0] : undefined;
+
+  // Get vault data
+  const vaultInfo = useVaultInfo(primaryVault as `0x${string}` | undefined);
+  const { stakersCount } = useStakersCount(primaryVault as `0x${string}` | undefined);
+  const { rewardsPool } = useRewardsPool(primaryVault as `0x${string}` | undefined);
+  const tokenInfo = useTokenInfo(vaultInfo.tokenAddress as `0x${string}` | undefined, address);
+
+  // Hooks for actions
+  const createVaultHook = useCreateVault();
+  const fundRewardsHook = useFundRewards();
+  const updateAPRHook = useUpdateAPR();
+  const approveTokenHook = useApproveToken();
+  // Handle deploy
+  const handleDeploy = async () => {
+    if (!tokenAddress || !isAddress(tokenAddress)) {
+      alert('Please enter a valid token address');
+      return;
+    }
+    if (!apr || parseFloat(apr) <= 0) {
+      alert('Please enter a valid APR');
+      return;
+    }
+    if (!bronzeTier || !silverTier || !goldTier) {
+      alert('Please fill all tier values');
+      return;
+    }
+
+    // Save benefits
+    const vaultBenefits = {
+      bronze: bronzeBenefits.filter(b => b.trim() !== ''),
+      silver: silverBenefits.filter(b => b.trim() !== ''),
+      gold: goldBenefits.filter(b => b.trim() !== '')
+    };
+
+    try {
+      await createVaultHook.createVault(
+        tokenAddress as `0x${string}`,
+        parseInt(apr),
+        bronzeTier,
+        silverTier,
+        goldTier
+      );
+
+      // Save benefits to localStorage temporarily
+      if (createVaultHook.hash) {
+        localStorage.setItem(`benefits_${tokenAddress}`, JSON.stringify(vaultBenefits));
+      }
+    } catch (err) {
+      console.error('Error:', err);
+    }
+  };
+
+   // Handle fund rewards WITH APPROVE
+  const handleFundRewardsWithApprove = async () => {
+    if (!primaryVault || !fundAmount || parseFloat(fundAmount) <= 0) {
+      alert('Please enter a valid amount');
+      return;
+    }
+
+    try {
+      const amount = parseUnits(fundAmount, tokenInfo.decimals || 18);
+      
+      // Step 1: Approve
+      setApproveStep('approving');
+      await approveTokenHook.approve(
+        vaultInfo.tokenAddress as `0x${string}`,
+        addresses.vaultFactory as `0x${string}`,
+        amount
+      );
+
+    } catch (err) {
+      console.error('Error:', err);
+      setApproveStep('idle');
+    }
+  };
+
+  // Watch for approve success
+  useEffect(() => {
+    const doFunding = async () => {
+      if (approveTokenHook.isSuccess && approveStep === 'approving' && primaryVault && fundAmount) {
+        setApproveStep('funding');
+        try {
+          const amount = parseUnits(fundAmount, tokenInfo.decimals || 18);
+          await fundRewardsHook.fundRewards(primaryVault as `0x${string}`, amount);
+          setFundAmount('');
+          setApproveStep('idle');
+        } catch (err) {
+          console.error('Error funding:', err);
+          setApproveStep('idle');
+        }
+      }
+    };
+    doFunding();
+  }, [approveTokenHook.isSuccess, approveStep]);
+      
+    }
+  };
+
+  // Handle update APR
+  const handleUpdateAPR = async () => {
+    if (!primaryVault || !newApr || parseFloat(newApr) <= 0) {
+      alert('Please enter a valid APR');
+      return;
+    }
+
+    try {
+      await updateAPRHook.updateAPR(primaryVault as `0x${string}`, parseInt(newApr));
+      setNewApr('');
+    } catch (err) {
+      console.error('Error:', err);
+    }
+  };
+
+  // Format BigInt
+  const formatAmount = (amount: bigint | undefined, decimals = 18) => {
+    if (!amount) return '0';
+    const divisor = BigInt(10 ** decimals);
+    return (Number(amount) / Number(divisor)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  };
+
+  // Add benefit
+  const addBenefit = (tier: 'bronze' | 'silver' | 'gold') => {
+    if (tier === 'bronze') setBronzeBenefits([...bronzeBenefits, '']);
+    if (tier === 'silver') setSilverBenefits([...silverBenefits, '']);
+    if (tier === 'gold') setGoldBenefits([...goldBenefits, '']);
+  };
+
+  // Remove benefit
+  const removeBenefit = (tier: 'bronze' | 'silver' | 'gold', index: number) => {
+    if (tier === 'bronze') setBronzeBenefits(bronzeBenefits.filter((_, i) => i !== index));
+    if (tier === 'silver') setSilverBenefits(silverBenefits.filter((_, i) => i !== index));
+    if (tier === 'gold') setGoldBenefits(goldBenefits.filter((_, i) => i !== index));
+  };
+
+  // Update benefit
+  const updateBenefit = (tier: 'bronze' | 'silver' | 'gold', index: number, value: string) => {
+    if (tier === 'bronze') {
+      const newBenefits = [...bronzeBenefits];
+      newBenefits[index] = value;
+      setBronzeBenefits(newBenefits);
+    }
+    if (tier === 'silver') {
+      const newBenefits = [...silverBenefits];
+      newBenefits[index] = value;
+      setSilverBenefits(newBenefits);
+    }
+    if (tier === 'gold') {
+      const newBenefits = [...goldBenefits];
+      newBenefits[index] = value;
+      setGoldBenefits(newBenefits);
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-[#0a1628] via-[#0d1b35] to-[#0a1628] relative overflow-hidden">
+
+      {/* Fondo animado */}
+      <div className="fixed inset-0 z-0">
+        <AnimatedBackground />
+      </div>
+
+      {/* Logo gigante de fondo */}
+      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1] pointer-events-none">
+        <div className="relative w-[1200px] h-[1200px] opacity-[0.15]">
+          <Image
+            src="/logo.jpg"
+            alt="Creator Vault"
+            fill
+            className="object-contain"
+            priority
+          />
+        </div>
+      </div>
+
+      <div className="relative z-10 min-h-screen flex">
+
+        {/* SIDEBAR IZQUIERDO */}
+        <aside className="w-80 border-r border-white/[0.08] bg-[#0a1628]/60 backdrop-blur-2xl flex-shrink-0">
+          <div className="p-6">
+            {/* Logo */}
+            <Link href="/" className="flex items-center gap-3 mb-10 hover:opacity-80 transition-opacity">
+              <div className="relative w-12 h-12 rounded-lg overflow-hidden ring-2 ring-[#0052FF]/30">
+                <Image
+                  src="/logo.jpg"
+                  alt="Creator Vault"
+                  fill
+                  className="object-cover"
+                  priority
+                />
+              </div>
+              <span className="text-xl font-bold text-white">Creator Vault</span>
+            </Link>
+
+            {/* Navigation */}
+            <nav className="space-y-2">
+              <button
+                onClick={() => setSelectedView('overview')}
+                disabled={!hasVault}
+                className={`w-full flex items-center gap-3 px-5 py-4 rounded-xl transition-all ${
+                  selectedView === 'overview'
+                    ? 'bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white shadow-lg shadow-[#0052FF]/40'
+                    : hasVault
+                    ? 'text-gray-400 hover:text-white hover:bg-white/[0.05]'
+                    : 'text-gray-600 cursor-not-allowed opacity-50'
+                }`}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <div className="text-left flex-1">
+                  <p className="font-semibold text-base">Overview</p>
+                  <p className="text-xs opacity-70">Dashboard & stats</p>
+                </div>
+              </button>
+
+              <button
+                onClick={() => setSelectedView('deploy')}
+                disabled={hasVault}
+                className={`w-full flex items-center gap-3 px-5 py-4 rounded-xl transition-all ${
+                  selectedView === 'deploy'
+                    ? 'bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white shadow-lg shadow-[#0052FF]/40'
+                    : !hasVault
+                    ? 'text-gray-400 hover:text-white hover:bg-white/[0.05]'
+                    : 'text-gray-600 cursor-not-allowed opacity-50'
+                }`}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                <div className="text-left flex-1">
+                  <p className="font-semibold text-base">Deploy Vault</p>
+                  <p className="text-xs opacity-70">Create new vault</p>
+                </div>
+              </button>
+
+              <button
+                onClick={() => setSelectedView('manage')}
+                disabled={!hasVault}
+                className={`w-full flex items-center gap-3 px-5 py-4 rounded-xl transition-all ${
+                  selectedView === 'manage'
+                    ? 'bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white shadow-lg shadow-[#0052FF]/40'
+                    : hasVault
+                    ? 'text-gray-400 hover:text-white hover:bg-white/[0.05]'
+                    : 'text-gray-600 cursor-not-allowed opacity-50'
+                }`}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+                <div className="text-left flex-1">
+                  <p className="font-semibold text-base">Manage Vault</p>
+                  <p className="text-xs opacity-70">Fund & configure</p>
+                </div>
+              </button>
+
+              <button
+                onClick={() => setSelectedView('analytics')}
+                disabled={!hasVault}
+                className={`w-full flex items-center gap-3 px-5 py-4 rounded-xl transition-all ${
+                  selectedView === 'analytics'
+                    ? 'bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white shadow-lg shadow-[#0052FF]/40'
+                    : hasVault
+                    ? 'text-gray-400 hover:text-white hover:bg-white/[0.05]'
+                    : 'text-gray-600 cursor-not-allowed opacity-50'
+                }`}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <div className="text-left flex-1">
+                  <p className="font-semibold text-base">Analytics</p>
+                  <p className="text-xs opacity-70">Stakers & activity</p>
+                </div>
+              </button>
+            </nav>
+          </div>
+
+          {/* Bottom Info */}
+          {hasVault && primaryVault && (
+            <div className="absolute bottom-6 left-6 right-6">
+              <div className="relative group">
+                <div className="absolute -inset-[1px] bg-gradient-to-r from-[#0052FF]/10 to-white/10 rounded-xl blur-sm opacity-50" />
+                <div className="relative bg-[#0a1628]/80 backdrop-blur-xl border border-white/10 rounded-xl p-4">
+                  <p className="text-xs text-gray-400 mb-2">Active Vault</p>
+                  <p className="text-sm font-bold text-white mb-2 font-mono">{primaryVault.slice(0, 8)}...{primaryVault.slice(-6)}</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-gray-400">{tokenInfo.symbol || 'TOKEN'}</span>
+                    <span className="text-xs text-[#0052FF] font-semibold">{vaultInfo.apr?.toString() || '0'}% APR</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* PANEL DERECHO */}
+        <div className="flex-1 flex flex-col">
+          
+          {/* Top Bar */}
+          <header className="border-b border-white/[0.08] bg-[#0a1628]/60 backdrop-blur-2xl">
+            <div className="px-8 py-5 flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-white mb-1">
+                  {selectedView === 'overview' && 'Dashboard Overview'}
+                  {selectedView === 'deploy' && 'Deploy New Vault'}
+                  {selectedView === 'manage' && 'Manage Your Vault'}
+                  {selectedView === 'analytics' && 'Analytics & Stakers'}
+                </h1>
+                <p className="text-sm text-gray-400">
+                  {selectedView === 'overview' && 'Real-time vault performance metrics'}
+                  {selectedView === 'deploy' && 'Launch your creator token vault in minutes'}
+                  {selectedView === 'manage' && 'Fund rewards and update configuration'}
+                  {selectedView === 'analytics' && 'Deep dive into your community'}
+                </p>
+              </div>
+              <ConnectButton />
+            </div>
+          </header>
+
+          {/* Content */}
+          <div className="flex-1 p-8 overflow-y-auto">
+      {!isConnected ? (
+              <div className="flex items-center justify-center h-full">
+                <div className="relative group max-w-md">
+                  <div className="absolute -inset-[2px] bg-gradient-to-r from-[#0052FF]/20 via-white/10 to-[#0052FF]/20 rounded-[32px] blur-xl opacity-50" />
+                  <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-3xl border border-white/10 rounded-[30px] p-12 shadow-2xl text-center">
+                    <div className="w-16 h-16 bg-gradient-to-br from-[#0052FF]/20 to-[#0052FF]/5 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                      <svg className="w-8 h-8 text-[#0052FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                    </div>
+                    <h2 className="text-2xl font-bold text-white mb-3">Connect Your Wallet</h2>
+                    <p className="text-gray-400 mb-8">Connect wallet to access the creator dashboard</p>
+                    <ConnectButton />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* OVERVIEW */}
+                {selectedView === 'overview' && (
+                  hasVault ? (
+                    <div className="space-y-8">
+                      {/* Stats Grid */}
+                      <div className="grid grid-cols-4 gap-6">
+                        <div className="relative group">
+                          <div className="absolute -inset-[1px] bg-gradient-to-br from-[#0052FF]/20 to-transparent rounded-2xl blur-md opacity-40" />
+                          <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-[#0052FF]/20 rounded-2xl p-6 hover:border-[#0052FF]/40 transition-all">
+                            <div className="flex items-center justify-between mb-3">
+                              <p className="text-sm text-gray-400 font-medium">Total Value Locked</p>
+                              <div className="w-10 h-10 bg-[#0052FF]/10 rounded-xl flex items-center justify-center">
+                                <svg className="w-5 h-5 text-[#0052FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                              </div>
+                            </div>
+                            <p className="text-3xl font-bold text-white mb-1">{formatAmount(vaultInfo.totalStaked)}</p>
+                            <p className="text-xs text-gray-500">{tokenInfo.symbol || 'Tokens'} staked</p>
+                          </div>
+                        </div>
+
+                        <div className="relative group">
+                          <div className="absolute -inset-[1px] bg-gradient-to-br from-purple-500/20 to-transparent rounded-2xl blur-md opacity-40" />
+                          <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 hover:border-purple-500/30 transition-all">
+                            <div className="flex items-center justify-between mb-3">
+                              <p className="text-sm text-gray-400 font-medium">Active Stakers</p>
+                              <div className="w-10 h-10 bg-purple-500/10 rounded-xl flex items-center justify-center">
+                                <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                              </div>
+                            </div>
+                            <p className="text-3xl font-bold text-white mb-1">{stakersCount?.toString() || '0'}</p>
+                            <p className="text-xs text-gray-500">Community members</p>
+                          </div>
+                        </div>
+
+                        <div className="relative group">
+                          <div className="absolute -inset-[1px] bg-gradient-to-br from-green-500/20 to-transparent rounded-2xl blur-md opacity-40" />
+                          <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 hover:border-green-500/30 transition-all">
+                            <div className="flex items-center justify-between mb-3">
+                              <p className="text-sm text-gray-400 font-medium">Current APR</p>
+                              <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center">
+                                <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                                </svg>
+                              </div>
+                            </div>
+                            <p className="text-3xl font-bold text-green-400 mb-1">{vaultInfo.apr?.toString() || '0'}%</p>
+                            <p className="text-xs text-gray-500">Annual yield rate</p>
+                          </div>
+                        </div>
+
+                        <div className="relative group">
+                          <div className="absolute -inset-[1px] bg-gradient-to-br from-yellow-500/20 to-transparent rounded-2xl blur-md opacity-40" />
+                          <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 hover:border-yellow-500/30 transition-all">
+                            <div className="flex items-center justify-between mb-3">
+                              <p className="text-sm text-gray-400 font-medium">Rewards Pool</p>
+                              <div className="w-10 h-10 bg-yellow-500/10 rounded-xl flex items-center justify-center">
+                                <svg className="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                              </div>
+                            </div>
+                            <p className="text-3xl font-bold text-white mb-1">{formatAmount(rewardsPool)}</p>
+                            <p className="text-xs text-yellow-400">Available to distribute</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Vault Info Card */}
+                      <div className="relative group">
+                        <div className="absolute -inset-[1px] bg-gradient-to-r from-[#0052FF]/10 via-white/10 to-[#0052FF]/10 rounded-2xl blur-lg opacity-50" />
+                        <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-8">
+                          <h3 className="text-xl font-bold text-white mb-6">Vault Information</h3>
+                          
+                          <div className="grid md:grid-cols-2 gap-6 mb-6">
+                            <div>
+                              <p className="text-sm text-gray-400 mb-2">Vault Contract</p>
+                              <p className="text-white font-mono text-sm break-all">{primaryVault}</p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-gray-400 mb-2">Token Contract</p>
+                              <p className="text-white font-mono text-sm break-all">{vaultInfo.tokenAddress}</p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-4">
+                            <div className="bg-[#0a1628]/40 rounded-xl p-4 border border-white/5">
+                              <p className="text-xs text-gray-400 mb-1">🥉 Bronze Tier</p>
+                              <p className="text-lg font-bold text-white">{vaultInfo.bronzeTier?.toString() || '0'}+</p>
+                            </div>
+                            <div className="bg-[#0a1628]/40 rounded-xl p-4 border border-white/5">
+                              <p className="text-xs text-gray-400 mb-1">🥈 Silver Tier</p>
+                              <p className="text-lg font-bold text-white">{vaultInfo.silverTier?.toString() || '0'}+</p>
+                            </div>
+                            <div className="bg-[#0a1628]/40 rounded-xl p-4 border border-white/5">
+                              <p className="text-xs text-gray-400 mb-1">🥇 Gold Tier</p>
+                              <p className="text-lg font-bold text-white">{vaultInfo.goldTier?.toString() || '0'}+</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Quick Actions */}
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <button 
+                          onClick={() => setSelectedView('manage')}
+                          className="relative group overflow-hidden"
+                        >
+                          <div className="absolute -inset-[1px] bg-gradient-to-r from-[#0052FF]/20 to-[#0046DD]/20 rounded-2xl blur-md opacity-50 group-hover:opacity-100 transition-all" />
+                          <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-[#0052FF]/20 rounded-2xl p-8 hover:border-[#0052FF]/40 transition-all">
+                            <div className="flex items-center gap-4 mb-4">
+                              <div className="w-12 h-12 bg-[#0052FF]/20 rounded-xl flex items-center justify-center">
+                                <svg className="w-6 h-6 text-[#0052FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                </svg>
+                              </div>
+                              <div className="text-left">
+                                <h4 className="text-lg font-bold text-white">Fund Rewards Pool</h4>
+                                <p className="text-sm text-gray-400">Add tokens to distribute</p>
+                              </div>
+                            </div>
+                            <p className="text-white font-semibold">→ Go to Manage</p>
+                          </div>
+                        </button>
+
+                        <button 
+                          onClick={() => setSelectedView('analytics')}
+                          className="relative group overflow-hidden"
+                        >
+                          <div className="absolute -inset-[1px] bg-gradient-to-r from-purple-500/20 to-purple-600/20 rounded-2xl blur-md opacity-50 group-hover:opacity-100 transition-all" />
+                          <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-8 hover:border-purple-500/30 transition-all">
+                            <div className="flex items-center gap-4 mb-4">
+                              <div className="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center">
+                                <svg className="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                </svg>
+                              </div>
+                              <div className="text-left">
+                                <h4 className="text-lg font-bold text-white">View Analytics</h4>
+                                <p className="text-sm text-gray-400">See stakers & activity</p>
+                              </div>
+                            </div>
+                            <p className="text-white font-semibold">→ View Details</p>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center h-full">
+                      <div className="text-center max-w-md">
+                        <div className="w-20 h-20 bg-gradient-to-br from-[#0052FF]/20 to-[#0052FF]/5 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                          <svg className="w-10 h-10 text-[#0052FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                          </svg>
+                        </div>
+                        <h2 className="text-2xl font-bold text-white mb-4">No Vault Yet</h2>
+                        <p className="text-gray-400 mb-8">Deploy your first vault to start rewarding your community</p>
+                        <button 
+                          onClick={() => setSelectedView('deploy')}
+                          className="bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white px-8 py-4 rounded-xl font-semibold text-lg hover:from-[#0046DD] hover:to-[#003BB8] transition-all shadow-lg shadow-[#0052FF]/40"
+                        >
+                          Deploy Your Vault
+                        </button>
+                      </div>
+                    </div>
+                  )
+                )}
+  {/* DEPLOY */}
+                {selectedView === 'deploy' && (
+                  <div className="max-w-5xl mx-auto">
+                    <div className="relative group">
+                      <div className="absolute -inset-[2px] bg-gradient-to-br from-[#0052FF] via-[#0052FF]/60 to-[#0052FF]/30 rounded-[32px] blur-xl opacity-50" />
+                      <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-3xl border border-[#0052FF]/20 rounded-[30px] p-10">
+                        
+                        <div className="text-center mb-8">
+                          <h2 className="text-3xl font-bold text-white mb-3">Launch Your Vault</h2>
+                          <p className="text-gray-400">Configure staking rewards, tiers, and member benefits</p>
+                        </div>
+
+                        {/* Transaction Status */}
+                        {(createVaultHook.isPending || createVaultHook.isConfirming) && (
+                          <div className="mb-6 bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
+                            <div className="flex items-center gap-3">
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-400"></div>
+                              <div>
+                                <p className="text-blue-400 font-semibold">
+                                  {createVaultHook.isPending ? 'Please confirm transaction in your wallet...' : 'Creating your vault...'}
+                                </p>
+                                <p className="text-sm text-gray-400">This may take a minute</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {createVaultHook.isSuccess && (
+                          <div className="mb-6 bg-green-500/10 border border-green-500/30 rounded-xl p-4">
+                            <div className="flex items-center gap-3">
+                              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                              <div>
+                                <p className="text-green-400 font-semibold">Vault created successfully! 🎉</p>
+                                <p className="text-sm text-gray-400">Refreshing dashboard...</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {createVaultHook.error && (
+                          <div className="mb-6 bg-red-500/10 border border-red-500/30 rounded-xl p-4">
+                            <p className="text-red-400 text-sm">{createVaultHook.error.message}</p>
+                          </div>
+                        )}
+
+                        <div className="space-y-8">
+                          {/* Token Address */}
+                          <div>
+                            <label className="block text-white font-semibold mb-3 text-base">Token Address *</label>
+                            <input
+                              type="text"
+                              value={tokenAddress}
+                              onChange={(e) => setTokenAddress(e.target.value)}
+                              placeholder="0x..."
+                              disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                              style={{ color: 'white' }}
+                              className="w-full bg-[#0a1628]/80 border border-white/20 rounded-xl px-5 py-4 text-white caret-white text-lg placeholder-gray-500 focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/30 transition-all disabled:opacity-50 font-mono"
+                            />
+                            <p className="text-sm text-gray-500 mt-2">ERC-20 token contract address on Base</p>
+                          </div>
+
+                          {/* APR */}
+                          <div>
+                            <label className="block text-white font-semibold mb-3 text-base">Annual APR (%) *</label>
+                            <input
+                              type="number"
+                              value={apr}
+                              onChange={(e) => setApr(e.target.value)}
+                              placeholder="20"
+                              disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                              style={{ color: 'white' }}
+                              className="w-full bg-[#0a1628]/80 border border-white/20 rounded-xl px-5 py-4 text-white caret-white text-3xl font-bold placeholder-gray-500 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-400/30 transition-all disabled:opacity-50"
+                            />
+                            <p className="text-sm text-gray-500 mt-2">Staking reward rate (you must fund the rewards pool)</p>
+                          </div>
+
+                          {/* Tiers */}
+                          <div>
+                            <label className="block text-white font-semibold mb-4 text-base">Access Tiers (Minimum Balance Required)</label>
+                            <div className="grid grid-cols-3 gap-4">
+                              <div>
+                                <div className="flex items-center gap-2 mb-3">
+                                  <span className="text-2xl">🥉</span>
+                                  <span className="text-sm text-gray-300 font-semibold">Bronze</span>
+                                </div>
+                                <input
+                                  type="number"
+                                  value={bronzeTier}
+                                  onChange={(e) => setBronzeTier(e.target.value)}
+                                  placeholder="100"
+                                  disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                                  style={{ color: 'white' }}
+                                  className="w-full bg-[#0a1628]/80 border border-white/20 rounded-xl px-4 py-3 text-white caret-white text-xl font-bold placeholder-gray-500 focus:outline-none focus:border-white/40 focus:ring-2 focus:ring-white/20 transition-all disabled:opacity-50"
+                                />
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2 mb-3">
+                                  <span className="text-2xl">🥈</span>
+                                  <span className="text-sm text-gray-300 font-semibold">Silver</span>
+                                </div>
+                                <input
+                                  type="number"
+                                  value={silverTier}
+                                  onChange={(e) => setSilverTier(e.target.value)}
+                                  placeholder="500"
+                                  disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                                  style={{ color: 'white' }}
+                                  className="w-full bg-[#0a1628]/80 border border-white/20 rounded-xl px-4 py-3 text-white caret-white text-xl font-bold placeholder-gray-500 focus:outline-none focus:border-white/40 focus:ring-2 focus:ring-white/20 transition-all disabled:opacity-50"
+                                />
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2 mb-3">
+                                  <span className="text-2xl">🥇</span>
+                                  <span className="text-sm text-gray-300 font-semibold">Gold</span>
+                                </div>
+                                <input
+                                  type="number"
+                                  value={goldTier}
+                                  onChange={(e) => setGoldTier(e.target.value)}
+                                  placeholder="2000"
+                                  disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                                  style={{ color: 'white' }}
+                                  className="w-full bg-[#0a1628]/80 border border-white/20 rounded-xl px-4 py-3 text-white caret-white text-xl font-bold placeholder-gray-500 focus:outline-none focus:border-white/40 focus:ring-2 focus:ring-white/20 transition-all disabled:opacity-50"
+                                />
+                              </div>
+                            </div>
+                            <p className="text-sm text-gray-500 mt-3">Set minimum token balances to unlock each tier</p>
+                          </div>
+
+                          {/* BENEFITS SECTION */}
+                          <div className="border-t border-white/10 pt-8">
+                            <h3 className="text-2xl font-bold text-white mb-2">✨ Member Benefits</h3>
+                            <p className="text-gray-400 mb-6">Define what perks holders get at each tier</p>
+
+                            {/* Bronze Benefits */}
+                            <div className="mb-6">
+                              <div className="flex items-center gap-2 mb-3">
+                                <span className="text-2xl">🥉</span>
+                                <h4 className="text-lg font-semibold text-white">Bronze Tier Benefits</h4>
+                              </div>
+                              <div className="space-y-3">
+                                {bronzeBenefits.map((benefit, index) => (
+                                  <div key={index} className="flex gap-2">
+                                    <input
+                                      type="text"
+                                      value={benefit}
+                                      onChange={(e) => updateBenefit('bronze', index, e.target.value)}
+                                      placeholder="e.g. Discord access, 10% merch discount"
+                                      disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                                      style={{ color: 'white' }}
+                                      className="flex-1 bg-[#0a1628]/60 border border-white/10 rounded-lg px-4 py-3 text-white caret-white text-sm placeholder-gray-500 focus:outline-none focus:border-white/30 transition-all"
+                                    />
+                                    {bronzeBenefits.length > 1 && (
+                                      <button
+                                        onClick={() => removeBenefit('bronze', index)}
+                                        className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 transition-all"
+                                      >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                                <button
+                                  onClick={() => addBenefit('bronze')}
+                                  className="text-sm text-[#0052FF] hover:text-[#0046DD] font-semibold flex items-center gap-2"
+                                >
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                  </svg>
+                                  Add benefit
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Silver Benefits */}
+                            <div className="mb-6">
+                              <div className="flex items-center gap-2 mb-3">
+                                <span className="text-2xl">🥈</span>
+                                <h4 className="text-lg font-semibold text-white">Silver Tier Benefits</h4>
+                              </div>
+                              <div className="space-y-3">
+                                {silverBenefits.map((benefit, index) => (
+                                  <div key={index} className="flex gap-2">
+                                    <input
+                                      type="text"
+                                      value={benefit}
+                                      onChange={(e) => updateBenefit('silver', index, e.target.value)}
+                                      placeholder="e.g. All Bronze + Monthly group call"
+                                      disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                                      style={{ color: 'white' }}
+                                      className="flex-1 bg-[#0a1628]/60 border border-white/10 rounded-lg px-4 py-3 text-white caret-white text-sm placeholder-gray-500 focus:outline-none focus:border-white/30 transition-all"
+                                    />
+                                    {silverBenefits.length > 1 && (
+                                      <button
+                                        onClick={() => removeBenefit('silver', index)}
+                                        className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 transition-all"
+                                      >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                                <button
+                                  onClick={() => addBenefit('silver')}
+                                  className="text-sm text-[#0052FF] hover:text-[#0046DD] font-semibold flex items-center gap-2"
+                                >
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                  </svg>
+                                  Add benefit
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Gold Benefits */}
+                            <div className="mb-6">
+                              <div className="flex items-center gap-2 mb-3">
+                                <span className="text-2xl">🥇</span>
+                                <h4 className="text-lg font-semibold text-white">Gold Tier Benefits</h4>
+                              </div>
+                              <div className="space-y-3">
+                                {goldBenefits.map((benefit, index) => (
+                                  <div key={index} className="flex gap-2">
+                                    <input
+                                      type="text"
+                                      value={benefit}
+                                      onChange={(e) => updateBenefit('gold', index, e.target.value)}
+                                      placeholder="e.g. All Silver + 1-on-1 call quarterly"
+                                      disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                                      style={{ color: 'white' }}
+                                      className="flex-1 bg-[#0a1628]/60 border border-white/10 rounded-lg px-4 py-3 text-white caret-white text-sm placeholder-gray-500 focus:outline-none focus:border-white/30 transition-all"
+                                    />
+                                    {goldBenefits.length > 1 && (
+                                      <button
+                                        onClick={() => removeBenefit('gold', index)}
+                                        className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 transition-all"
+                                      >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                                <button
+                                  onClick={() => addBenefit('gold')}
+                                  className="text-sm text-[#0052FF] hover:text-[#0046DD] font-semibold flex items-center gap-2"
+                                >
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                  </svg>
+                                  Add benefit
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Deploy Button */}
+                          <button
+                            onClick={handleDeploy}
+                            disabled={createVaultHook.isPending || createVaultHook.isConfirming}
+                            className="w-full bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white py-5 rounded-2xl font-bold text-xl hover:from-[#0046DD] hover:to-[#003BB8] transition-all shadow-2xl shadow-[#0052FF]/50 hover:shadow-[#0052FF]/70 hover:scale-[1.02] duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-3"
+                          >
+                            {createVaultHook.isPending || createVaultHook.isConfirming ? (
+                              <>
+                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div>
+                                {createVaultHook.isPending ? 'Confirm in wallet...' : 'Creating vault...'}
+                              </>
+                            ) : (
+                              <>
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                                </svg>
+                                Deploy Vault
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                      </div>
+                    </div>
+                  </div>
+                )}
+ {/* MANAGE */}
+                {selectedView === 'manage' && (
+                  <div className="max-w-4xl mx-auto space-y-6">
+                    
+                    {/* Fund Rewards CON APPROVE AUTOMÁTICO */}
+                    <div className="relative group">
+                      <div className="absolute -inset-[2px] bg-gradient-to-br from-green-500/30 to-green-600/20 rounded-[28px] blur-xl opacity-40" />
+                      <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-3xl border border-green-500/20 rounded-[26px] p-8">
+                        <div className="flex items-center gap-4 mb-6">
+                          <div className="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
+                            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                          </div>
+                          <div>
+                            <h3 className="text-2xl font-bold text-white">Fund Rewards Pool</h3>
+                            <p className="text-sm text-gray-400">Add {tokenInfo.symbol || 'tokens'} to distribute as rewards</p>
+                          </div>
+                        </div>
+
+                        {/* Status Messages */}
+                        {approveStep === 'approving' && (
+                          <div className="mb-4 bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-3 flex items-center gap-3">
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-yellow-400"></div>
+                            <p className="text-yellow-400 text-sm font-semibold">Step 1/2: Approving contract...</p>
+                          </div>
+                        )}
+
+                        {approveStep === 'funding' && (
+                          <div className="mb-4 bg-blue-500/10 border border-blue-500/30 rounded-xl p-3 flex items-center gap-3">
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-400"></div>
+                            <p className="text-blue-400 text-sm font-semibold">Step 2/2: Adding rewards...</p>
+                          </div>
+                        )}
+
+                        {fundRewardsHook.isSuccess && approveStep === 'idle' && (
+                          <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-xl p-3">
+                            <p className="text-green-400 text-sm font-semibold">✓ Rewards added successfully!</p>
+                          </div>
+                        )}
+
+                        {(approveTokenHook.error || fundRewardsHook.error) && (
+                          <div className="mb-4 bg-red-500/10 border border-red-500/30 rounded-xl p-3">
+                            <p className="text-red-400 text-xs">
+                              {approveTokenHook.error?.message || fundRewardsHook.error?.message}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="mb-4">
+                          <label className="block text-white font-semibold mb-3">Amount to Add</label>
+                          <input
+                            type="number"
+                            value={fundAmount}
+                            onChange={(e) => setFundAmount(e.target.value)}
+                            placeholder="1000"
+                            disabled={approveStep !== 'idle'}
+                            style={{ color: 'white' }}
+                            className="w-full bg-[#0a1628]/80 border border-white/20 rounded-xl px-5 py-4 text-white caret-white text-2xl font-bold placeholder-gray-500 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-400/30 transition-all disabled:opacity-50"
+                          />
+                          <p className="text-sm text-gray-500 mt-2">Current pool: {formatAmount(rewardsPool)} {tokenInfo.symbol || 'tokens'}</p>
+                          <p className="text-xs text-yellow-400 mt-2">💡 Will auto-approve and fund in one click</p>
+                        </div>
+
+                        <button
+                          onClick={handleFundRewardsWithApprove}
+                          disabled={approveStep !== 'idle' || !fundAmount || parseFloat(fundAmount) <= 0}
+                          className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white py-4 rounded-xl font-bold text-lg hover:from-green-600 hover:to-green-700 transition-all shadow-lg shadow-green-500/40 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          {approveStep === 'approving' && (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                              Step 1/2: Approving...
+                            </>
+                          )}
+                          {approveStep === 'funding' && (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                              Step 2/2: Funding...
+                            </>
+                          )}
+                          {approveStep === 'idle' && (
+                            <>
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                              </svg>
+                              Add Rewards (Auto-approve)
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Update APR */}
+                    <div className="relative group">
+                      <div className="absolute -inset-[2px] bg-gradient-to-br from-[#0052FF]/30 to-[#0046DD]/20 rounded-[28px] blur-xl opacity-40" />
+                      <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-3xl border border-[#0052FF]/20 rounded-[26px] p-8">
+                        <div className="flex items-center gap-4 mb-6">
+                          <div className="w-14 h-14 bg-gradient-to-br from-[#0052FF] to-[#0046DD] rounded-xl flex items-center justify-center shadow-lg shadow-[#0052FF]/40">
+                            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <h3 className="text-2xl font-bold text-white">Update APR</h3>
+                            <p className="text-sm text-gray-400">Change the staking yield rate</p>
+                          </div>
+                        </div>
+
+                        {/* Status */}
+                        {(updateAPRHook.isPending || updateAPRHook.isConfirming) && (
+                          <div className="mb-4 bg-blue-500/10 border border-blue-500/30 rounded-xl p-3 flex items-center gap-3">
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-400"></div>
+                            <p className="text-blue-400 text-sm font-semibold">
+                              {updateAPRHook.isPending ? 'Confirm...' : 'Updating...'}
+                            </p>
+                          </div>
+                        )}
+
+                        {updateAPRHook.isSuccess && (
+                          <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-xl p-3">
+                            <p className="text-green-400 text-sm font-semibold">✓ APR updated successfully!</p>
+                          </div>
+                        )}
+
+                        {updateAPRHook.error && (
+                          <div className="mb-4 bg-red-500/10 border border-red-500/30 rounded-xl p-3">
+                            <p className="text-red-400 text-xs">{updateAPRHook.error.message}</p>
+                          </div>
+                        )}
+
+                        <div className="mb-4">
+                          <label className="block text-white font-semibold mb-3">New APR (%)</label>
+                          <input
+                            type="number"
+                            value={newApr}
+                            onChange={(e) => setNewApr(e.target.value)}
+                            placeholder="25"
+                            disabled={updateAPRHook.isPending || updateAPRHook.isConfirming}
+                            style={{ color: 'white' }}
+                            className="w-full bg-[#0a1628]/80 border border-white/20 rounded-xl px-5 py-4 text-white caret-white text-2xl font-bold placeholder-gray-500 focus:outline-none focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF]/30 transition-all disabled:opacity-50"
+                          />
+                          <p className="text-sm text-gray-500 mt-2">Current APR: {vaultInfo.apr?.toString() || '0'}%</p>
+                        </div>
+
+                        <button
+                          onClick={handleUpdateAPR}
+                          disabled={updateAPRHook.isPending || updateAPRHook.isConfirming || !newApr}
+                          className="w-full bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white py-4 rounded-xl font-bold text-lg hover:from-[#0046DD] hover:to-[#003BB8] transition-all shadow-lg shadow-[#0052FF]/40 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          {updateAPRHook.isPending || updateAPRHook.isConfirming ? (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                              {updateAPRHook.isPending ? 'Confirm...' : 'Updating...'}
+                            </>
+                          ) : (
+                            'Update APR'
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                  </div>
+                )}
+
+                {/* ANALYTICS */}
+                {selectedView === 'analytics' && (
+                  <div className="relative group">
+                    <div className="absolute -inset-[1px] bg-gradient-to-r from-purple-500/10 via-white/10 to-purple-500/10 rounded-2xl blur-lg opacity-50" />
+                    <div className="relative bg-gradient-to-br from-[#0f1e3a]/95 to-[#0a1628]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-8">
+                      <h3 className="text-2xl font-bold text-white mb-4">Stakers & Analytics</h3>
+                      <p className="text-gray-400 mb-8">Detailed analytics dashboard coming soon with:</p>
+                      
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div className="bg-[#0a1628]/40 rounded-xl p-4 border border-white/5">
+                          <p className="text-white font-semibold mb-2">✓ Complete stakers list</p>
+                          <p className="text-sm text-gray-500">View all addresses, amounts, and tiers</p>
+                        </div>
+                        <div className="bg-[#0a1628]/40 rounded-xl p-4 border border-white/5">
+                          <p className="text-white font-semibold mb-2">✓ Activity timeline</p>
+                          <p className="text-sm text-gray-500">Recent stakes, unstakes, and claims</p>
+                        </div>
+                        <div className="bg-[#0a1628]/40 rounded-xl p-4 border border-white/5">
+                          <p className="text-white font-semibold mb-2">✓ Growth charts</p>
+                          <p className="text-sm text-gray-500">TVL and stakers over time</p>
+                        </div>
+                        <div className="bg-[#0a1628]/40 rounded-xl p-4 border border-white/5">
+                          <p className="text-white font-semibold mb-2">✓ Export data</p>
+                          <p className="text-sm text-gray-500">Download CSV reports</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+  );
+}
