@@ -8,203 +8,142 @@ import Link from 'next/link';
 export default function Home() {
   const [showHow, setShowHow] = useState(false);
 
+  const ShieldIcon = () => (
+    <svg style={{width:'20px',height:'20px'}} fill="#4ade80" viewBox="0 0 20 20">
+      <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+    </svg>
+  );
+  const KeyIcon = () => (
+    <svg style={{width:'20px',height:'20px'}} fill="#4ade80" viewBox="0 0 20 20">
+      <path fillRule="evenodd" d="M18 8a6 6 0 01-7.743 5.743L10 14l-1 1-1 1H6v2H2v-4l4.257-4.257A6 6 0 1118 8zm-6-4a1 1 0 100 2 2 2 0 012 2 1 1 0 102 0 4 4 0 00-4-4z" clipRule="evenodd" />
+    </svg>
+  );
+  const CheckIcon = () => (
+    <svg style={{width:'20px',height:'20px'}} fill="#4ade80" viewBox="0 0 20 20">
+      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+    </svg>
+  );
+  const GithubIcon = () => (
+    <svg style={{width:'20px',height:'20px'}} fill="#4ade80" viewBox="0 0 24 24">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.605-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/>
+    </svg>
+  );
+
+  const securityItems = [
+    { label: 'Audited', desc: 'Slither analysis', icon: <ShieldIcon />, link: null, linkText: '' },
+    { label: 'Non-custodial', desc: 'You own your keys', icon: <KeyIcon />, link: null, linkText: '' },
+    { label: 'Verified', desc: 'On-chain contract', icon: <CheckIcon />, link: 'https://basescan.org/address/0x5d4aAE1184fb8DDd757df7E3Edd06d05792cb382', linkText: 'BaseScan →' },
+    { label: 'Open Source', desc: 'Public repository', icon: <GithubIcon />, link: 'https://github.com/Karttikeyan/creator-vault-frontend', linkText: 'GitHub →' },
+  ];
+
   return (
-    <main className="h-screen bg-gradient-to-br from-[#0a1628] via-[#0d1b35] to-[#0a1628] relative overflow-hidden flex flex-col">
+    <main style={{minHeight:'100vh', background:'linear-gradient(135deg, #0a1628, #0d1b35, #0a1628)', position:'relative', display:'flex', flexDirection:'column'}}>
+      <div style={{position:'fixed', inset:0, zIndex:0, pointerEvents:'none'}}><AnimatedBackground /></div>
 
-      {/* Fondo animado */}
-      <div className="fixed inset-0 z-0">
-        <AnimatedBackground />
-      </div>
+      <div style={{position:'relative', zIndex:10, flex:1, display:'flex', flexDirection:'column'}}>
 
-      {/* Logo gigante de fondo - MÁS PEQUEÑO */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1] pointer-events-none">
-        <div className="relative w-[600px] h-[600px] opacity-[0.08]">
-          <Image
-            src="/logo.jpg"
-            alt="Creator Vault"
-            fill
-            className="object-contain"
-            priority
-          />
-        </div>
-      </div>
-
-      <div className="relative z-10 flex-1 flex flex-col">
-
-        {/* Nav - MÁS COMPACTO */}
-        <nav className="border-b border-white/[0.08] bg-[#0a1628]/60 backdrop-blur-2xl">
-          <div className="max-w-7xl mx-auto px-8">
-            <div className="flex justify-between items-center h-14">
-              <div className="flex items-center gap-2">
-                <div style={{position:"relative", width:"32px", height:"32px", borderRadius:"8px", overflow:"hidden", border:"2px solid rgba(0,82,255,0.3)", flexShrink:0}}>
-                  <Image src="/logo.jpg" alt="Creator Vault" fill sizes="32px" style={{objectFit:"cover"}} priority />
+        <nav style={{borderBottom:'1px solid rgba(255,255,255,0.08)', background:'rgba(10,22,40,0.6)', backdropFilter:'blur(24px)', position:'sticky', top:0, zIndex:50}}>
+          <div style={{maxWidth:'1280px', margin:'0 auto', padding:'0 32px'}}>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', height:'56px'}}>
+              <div style={{display:'flex', alignItems:'center', gap:'8px'}}>
+                <div style={{position:'relative', width:'32px', height:'32px', borderRadius:'8px', overflow:'hidden', border:'2px solid rgba(0,82,255,0.3)', flexShrink:0}}>
+                  <Image src="/logo.jpg" alt="Creator Vault" fill sizes="32px" style={{objectFit:'cover'}} priority />
                 </div>
-                <h1 className="text-base font-bold text-white">Creator Vault</h1>
+                <span style={{color:'white', fontWeight:'bold', fontSize:'15px'}}>Creator Vault</span>
               </div>
-              <ConnectButton />
+              <div style={{display:'flex', alignItems:'center', gap:'20px'}}>
+                <Link href="/explore" style={{color:'#9ca3af', fontSize:'14px', textDecoration:'none'}}>Explore</Link>
+                <ConnectButton />
+              </div>
             </div>
           </div>
         </nav>
 
-        {/* Contenido centrado verticalmente */}
-        <div className="flex-1 flex items-center justify-center px-8 py-6">
-          <div className="max-w-xl mx-auto text-center">
-            
-            {/* Hero - MÁS COMPACTO */}
-            <div className="mb-8">
-              <h1 
-                className="text-4xl md:text-5xl font-extrabold mb-4 leading-tight"
-                style={{
-                  background: 'linear-gradient(180deg, #ffffff 0%, #c0c0c0 50%, #808080 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  textShadow: '0 0 30px rgba(255,255,255,0.3)',
-                  filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
-                }}
-              >
+        <div style={{flex:1, display:'flex', alignItems:'center', justifyContent:'center', padding:'32px'}}>
+          <div style={{maxWidth:'680px', width:'100%', margin:'0 auto'}}>
+
+            <div style={{textAlign:'center', marginBottom:'36px'}}>
+              <h1 style={{fontSize:'52px', fontWeight:'800', lineHeight:1.1, marginBottom:'14px',
+                background:'linear-gradient(180deg, #ffffff 0%, #c0c0c0 60%, #808080 100%)',
+                WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent'}}>
                 The First Utility Layer
               </h1>
-              
-              <h2 className="text-xl md:text-2xl font-bold text-white mb-4">
+              <h2 style={{fontSize:'24px', fontWeight:'700', color:'white', marginBottom:'14px'}}>
                 for Creator Tokens on Base
               </h2>
-
-              <p className="text-base text-gray-400 leading-relaxed mb-6">
-                Creator coins fail because they lack utility beyond speculation. 
-                <span className="block mt-1 text-white font-medium">We fix that.</span>
+              <p style={{color:'#9ca3af', fontSize:'16px', lineHeight:1.6}}>
+                Creator coins fail because they lack utility beyond speculation.{' '}
+                <span style={{color:'white', fontWeight:'600'}}>We fix that.</span>
               </p>
+            </div>
 
-              {/* Features compactas */}
-              <div className="bg-gradient-to-br from-[#0f1e3a]/60 to-[#0a1628]/40 backdrop-blur-xl border border-white/10 rounded-xl p-4 mb-6">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 rounded-full bg-green-400/20 flex items-center justify-center">
-                      <svg className="w-2.5 h-2.5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                    <p className="text-white font-medium text-sm">Staking with APR</p>
+            <div style={{background:'linear-gradient(135deg, rgba(15,30,58,0.9), rgba(10,22,40,0.7))', border:'1px solid rgba(0,82,255,0.15)', borderRadius:'20px', padding:'24px', marginBottom:'28px'}}>
+              {[
+                {label:'Staking with APR', desc:'Earn real yield on your creator tokens'},
+                {label:'Membership Tiers', desc:'Bronze, Silver & Gold unlockable benefits'},
+                {label:'Real Holder Benefits', desc:'Discord, content, events and more'},
+              ].map(({label, desc}, i) => (
+                <div key={label} style={{display:'flex', alignItems:'center', gap:'16px', padding:'12px 0', borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.05)' : 'none'}}>
+                  <div style={{width:'32px', height:'32px', borderRadius:'50%', background:'rgba(34,197,94,0.15)', border:'1px solid rgba(34,197,94,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0}}>
+                    <span style={{color:'#4ade80', fontSize:'16px'}}>✓</span>
                   </div>
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 rounded-full bg-green-400/20 flex items-center justify-center">
-                      <svg className="w-2.5 h-2.5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                    <p className="text-white font-medium text-sm">Membership Tiers</p>
-                  </div>
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 rounded-full bg-green-400/20 flex items-center justify-center">
-                      <svg className="w-2.5 h-2.5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                    <p className="text-white font-medium text-sm">Real Holder Benefits</p>
+                  <div>
+                    <p style={{color:'white', fontWeight:'600', fontSize:'15px'}}>{label}</p>
+                    <p style={{color:'#6b7280', fontSize:'13px'}}>{desc}</p>
                   </div>
                 </div>
-              </div>
+              ))}
+            </div>
 
-              {/* CTA único - MÁS PEQUEÑO */}
+            <div style={{display:'flex', gap:'14px', justifyContent:'center', marginBottom:'36px'}}>
               <Link href="/creator">
-                <button className="mx-auto bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white px-8 py-3 rounded-lg font-bold text-base hover:from-[#0046DD] hover:to-[#003BB8] transition-all shadow-xl shadow-[#0052FF]/40 hover:shadow-[#0052FF]/60 hover:scale-[1.02] inline-flex items-center gap-2 group">
-                  <span>Get Started</span>
-                  <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
+                <button style={{background:'linear-gradient(135deg, #0052FF, #0046DD)', color:'white', padding:'16px 40px', borderRadius:'14px', fontWeight:'bold', fontSize:'16px', border:'none', cursor:'pointer', display:'flex', alignItems:'center', gap:'8px', boxShadow:'0 8px 32px rgba(0,82,255,0.3)'}}>
+                  Get Started <span style={{fontSize:'18px'}}>→</span>
+                </button>
+              </Link>
+              <Link href="/explore">
+                <button style={{background:'rgba(0,82,255,0.08)', color:'white', padding:'16px 40px', borderRadius:'14px', fontWeight:'600', fontSize:'16px', border:'1px solid rgba(0,82,255,0.2)', cursor:'pointer'}}>
+                  Explore Vaults
                 </button>
               </Link>
             </div>
 
-            {/* Security - MÁS COMPACTO */}
-            <div className="mb-6">
-              <div className="h-px bg-gradient-to-r from-transparent via-white/20 to-transparent mb-5" />
-              
-              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Security</h3>
-              
-              <div className="grid grid-cols-4 gap-3">
-                <div className="bg-gradient-to-br from-[#0f1e3a]/40 to-[#0a1628]/20 backdrop-blur-xl border border-white/5 rounded-lg p-3">
-                  <div className="w-7 h-7 rounded-lg bg-green-400/20 flex items-center justify-center mx-auto mb-2">
-                    <svg className="w-3.5 h-3.5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
+            <div style={{borderTop:'1px solid rgba(255,255,255,0.06)', paddingTop:'28px', marginBottom:'24px'}}>
+              <p style={{color:'#6b7280', fontSize:'11px', fontWeight:'600', textTransform:'uppercase', letterSpacing:'0.1em', textAlign:'center', marginBottom:'18px'}}>Security</p>
+              <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr 1fr', gap:'12px'}}>
+                {securityItems.map(({label, desc, icon, link, linkText}) => (
+                  <div key={label} style={{background:'linear-gradient(135deg, rgba(15,30,58,0.9), rgba(10,22,40,0.7))', border:'1px solid rgba(0,82,255,0.15)', borderRadius:'14px', padding:'16px 10px', textAlign:'center'}}>
+                    <div style={{width:'36px', height:'36px', borderRadius:'10px', background:'rgba(34,197,94,0.15)', border:'1px solid rgba(34,197,94,0.2)', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 10px'}}>
+                      {icon}
+                    </div>
+                    <p style={{color:'white', fontSize:'12px', fontWeight:'600', marginBottom:'4px'}}>{label}</p>
+                    <p style={{color:'#6b7280', fontSize:'10px', marginBottom: link ? '6px' : '0'}}>{desc}</p>
+                    {link && <a href={link} target="_blank" rel="noopener noreferrer" style={{color:'#0052FF', fontSize:'10px', textDecoration:'none', fontWeight:'600'}}>{linkText}</a>}
                   </div>
-                  <p className="text-[10px] font-semibold text-white">Audited</p>
-                </div>
-                
-                <div className="bg-gradient-to-br from-[#0f1e3a]/40 to-[#0a1628]/20 backdrop-blur-xl border border-white/5 rounded-lg p-3">
-                  <div className="w-7 h-7 rounded-lg bg-green-400/20 flex items-center justify-center mx-auto mb-2">
-                    <svg className="w-3.5 h-3.5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M18 8a6 6 0 01-7.743 5.743L10 14l-1 1-1 1H6v2H2v-4l4.257-4.257A6 6 0 1118 8zm-6-4a1 1 0 100 2 2 2 0 012 2 1 1 0 102 0 4 4 0 00-4-4z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <p className="text-[10px] font-semibold text-white">Non-custodial</p>
-                </div>
-                
-                <div className="bg-gradient-to-br from-[#0f1e3a]/40 to-[#0a1628]/20 backdrop-blur-xl border border-white/5 rounded-lg p-3">
-                  <div className="w-7 h-7 rounded-lg bg-green-400/20 flex items-center justify-center mx-auto mb-2">
-                    <svg className="w-3.5 h-3.5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <p className="text-[10px] font-semibold text-white">Verified</p>
-                </div>
-                
-                <div className="bg-gradient-to-br from-[#0f1e3a]/40 to-[#0a1628]/20 backdrop-blur-xl border border-white/5 rounded-lg p-3">
-                  <div className="w-7 h-7 rounded-lg bg-green-400/20 flex items-center justify-center mx-auto mb-2">
-                    <svg className="w-3.5 h-3.5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M10 2a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 2zM10 15a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 15zM10 7a3 3 0 100 6 3 3 0 000-6zM15.657 5.404a.75.75 0 10-1.06-1.06l-1.061 1.06a.75.75 0 001.06 1.06l1.06-1.06zM6.464 14.596a.75.75 0 10-1.06-1.06l-1.06 1.06a.75.75 0 001.06 1.06l1.06-1.06zM18 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 0118 10zM5 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 015 10zM14.596 15.657a.75.75 0 001.06-1.06l-1.06-1.061a.75.75 0 10-1.06 1.06l1.06 1.06zM5.404 6.464a.75.75 0 001.06-1.06l-1.06-1.06a.75.75 0 10-1.061 1.06l1.06 1.06z" />
-                    </svg>
-                  </div>
-                  <p className="text-[10px] font-semibold text-white">Open Source</p>
-                  <a href="https://github.com/Karttikeyan/creator-vault-frontend" target="_blank" rel="noopener noreferrer" className="text-[9px] text-[#0052FF] hover:text-blue-300 transition-colors">View on GitHub</a>
-                </div>
+                ))}
               </div>
             </div>
 
-            {/* How it works - colapsable */}
-            <div>
-              <button 
-                onClick={() => setShowHow(!showHow)}
-                className="group text-gray-400 hover:text-white transition-all flex items-center gap-2 mx-auto"
-              >
-                <span className="text-xs font-medium">How it works</span>
-                <svg 
-                  className={`w-3 h-3 transition-transform ${showHow ? 'rotate-180' : ''}`} 
-                  fill="none" 
-                  stroke="currentColor" 
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
+            <div style={{textAlign:'center'}}>
+              <button onClick={() => setShowHow(!showHow)}
+                style={{color:'#6b7280', fontSize:'13px', fontWeight:'500', background:'none', border:'none', cursor:'pointer', display:'flex', alignItems:'center', gap:'6px', margin:'0 auto'}}>
+                How it works <span style={{fontSize:'10px'}}>{showHow ? '▲' : '▼'}</span>
               </button>
-              
               {showHow && (
-                <div className="grid grid-cols-3 gap-2 mt-4">
-                  
-                  <div className="bg-gradient-to-br from-[#0f1e3a]/60 to-[#0a1628]/40 backdrop-blur-xl border border-white/10 rounded-lg p-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-[#0052FF] to-[#0046DD] rounded-lg flex items-center justify-center text-white font-bold text-sm mx-auto mb-2">
-                      1
+                <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:'14px', marginTop:'18px'}}>
+                  {[
+                    {n:'1', title:'Create', desc:'Deploy your vault and set APR & tiers'},
+                    {n:'2', title:'Stake', desc:'Holders lock tokens and earn rewards'},
+                    {n:'3', title:'Retain', desc:'Build an aligned, rewarded community'},
+                  ].map(({n, title, desc}) => (
+                    <div key={n} style={{background:'linear-gradient(135deg, rgba(15,30,58,0.9), rgba(10,22,40,0.7))', border:'1px solid rgba(0,82,255,0.15)', borderRadius:'14px', padding:'20px 14px'}}>
+                      <div style={{width:'36px', height:'36px', background:'linear-gradient(135deg, #0052FF, #0046DD)', borderRadius:'10px', display:'flex', alignItems:'center', justifyContent:'center', color:'white', fontWeight:'bold', fontSize:'16px', margin:'0 auto 12px'}}>
+                        {n}
+                      </div>
+                      <p style={{color:'white', fontWeight:'700', fontSize:'14px', marginBottom:'6px'}}>{title}</p>
+                      <p style={{color:'#6b7280', fontSize:'12px', lineHeight:1.5}}>{desc}</p>
                     </div>
-                    <h3 className="text-xs font-bold text-white mb-1">Create</h3>
-                    <p className="text-[10px] text-gray-400">Configure vault</p>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-[#0f1e3a]/60 to-[#0a1628]/40 backdrop-blur-xl border border-white/10 rounded-lg p-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-[#0052FF] to-[#0046DD] rounded-lg flex items-center justify-center text-white font-bold text-sm mx-auto mb-2">
-                      2
-                    </div>
-                    <h3 className="text-xs font-bold text-white mb-1">Stake</h3>
-                    <p className="text-[10px] text-gray-400">Lock & earn</p>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-[#0f1e3a]/60 to-[#0a1628]/40 backdrop-blur-xl border border-white/10 rounded-lg p-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-[#0052FF] to-[#0046DD] rounded-lg flex items-center justify-center text-white font-bold text-sm mx-auto mb-2">
-                      3
-                    </div>
-                    <h3 className="text-xs font-bold text-white mb-1">Retain</h3>
-                    <p className="text-[10px] text-gray-400">Aligned community</p>
-                  </div>
-
+                  ))}
                 </div>
               )}
             </div>
@@ -212,21 +151,15 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Footer minimalista */}
-        <div className="border-t border-white/[0.08] bg-[#0a1628]/60 backdrop-blur-2xl">
-          <div className="max-w-7xl mx-auto px-8 py-3">
-            <div className="flex items-center justify-center gap-4 text-[10px] text-gray-500">
-              <span>Built on <span className="text-[#0052FF] font-semibold">Base</span></span>
-              <span>•</span>
-              <a href="https://basescan.org/address/0xD0De7fF55360366df22035fEfD7F2cff842817C6" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                Contract
-              </a>
-            </div>
+        <div style={{borderTop:'1px solid rgba(255,255,255,0.06)', background:'rgba(10,22,40,0.6)', backdropFilter:'blur(24px)', marginTop:'32px'}}>
+          <div style={{maxWidth:'1280px', margin:'0 auto', padding:'14px 32px', display:'flex', justifyContent:'center', gap:'16px'}}>
+            <span style={{color:'#4b5563', fontSize:'11px'}}>Built on <span style={{color:'#0052FF', fontWeight:'600'}}>Base</span></span>
+            <span style={{color:'#4b5563', fontSize:'11px'}}>•</span>
+            <a href="https://basescan.org/address/0x5d4aAE1184fb8DDd757df7E3Edd06d05792cb382" target="_blank" rel="noopener noreferrer" style={{color:'#4b5563', fontSize:'11px', textDecoration:'none'}}>Contract</a>
           </div>
         </div>
 
       </div>
-
     </main>
   );
 }

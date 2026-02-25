@@ -7,7 +7,7 @@ import { useVaultInfo, useStakersCount } from '../../hooks/useVaultData';
 
 const KNOWN_VAULTS = [
   {
-    address: '0xE9C4b2e4f2eF6542F56685eFB8cB532910644AaB',
+    address: '0xe6d9ACAe3eC2c34836bb5449e0782746Fad4Df55',
     symbol: 'KARTTIKEYA',
     letter: 'K',
   }

@@ -12,8 +12,8 @@ export const getContractAddresses = (chainId: number): ContractAddresses => {
     },
     // Base Mainnet
     8453: {
-      vaultFactory: '0x3e069622837ebDB339E5b07Ac2B7042a9aa25C36',
-      rewardsModule: '0x0000000000000000000000000000000000000000',
+      vaultFactory: '0x5d4aAE1184fb8DDd757df7E3Edd06d05792cb382',
+      rewardsModule: '0x0000000000000000000000000000000000000000'  // Not needed - integrated in VaultFactory,
     },
   };
   
