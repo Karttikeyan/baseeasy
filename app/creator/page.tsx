@@ -307,7 +307,7 @@ export default function CreatorDashboard() {
                 <a
                   href={`https://basescan.org/address/${primaryVault}`}
                   target="_blank"
-                  className="block w-full bg-white/[0.08] border border-white/10 text-white py-3 rounded-xl font-semibold text-sm hover:bg-white/[0.12] transition-all text-center">
+                  style={{display:"block", width:"100%", background:"rgba(255,255,255,0.08)", border:"1px solid rgba(255,255,255,0.1)", color:"white", padding:"12px 0", borderRadius:"12px", fontWeight:"600", fontSize:"14px", textDecoration:"none", textAlign:"center"}}>
                   View on BaseScan
                 </a>
               </div>
@@ -578,7 +578,7 @@ export default function CreatorDashboard() {
               <a
                 href={`https://basescan.org/address/${primaryVault}`}
                 target="_blank"
-                className="inline-block bg-white/[0.08] border border-white/10 text-gray-400 px-6 py-3 rounded-xl font-semibold text-sm hover:bg-white/[0.12] hover:text-white transition-all">
+                style={{display:"inline-block", background:"rgba(255,255,255,0.08)", border:"1px solid rgba(255,255,255,0.1)", color:"white", padding:"12px 24px", borderRadius:"12px", fontWeight:"600", fontSize:"14px", textDecoration:"none"}}>
                 View on BaseScan
               </a>
             </div>

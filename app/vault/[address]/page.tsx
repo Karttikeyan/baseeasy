@@ -35,7 +35,7 @@ export default function VaultPage() {
     setBenefits(loadedBenefits);
   }, [vaultAddress, vaultInfo.tokenAddress]);
 
-  const tierBenefits = benefits ? getBenefitsByTier(benefits, userStake.tier || 0) : [];
+  const tierBenefits = benefits ? getBenefitsByTier(benefits, Number(userStake.tier || 0n)) : [];
 
   const [stakeAmount, setStakeAmount] = useState('');
   const [unstakeAmount, setUnstakeAmount] = useState('');
