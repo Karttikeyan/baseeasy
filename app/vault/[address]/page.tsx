@@ -35,7 +35,7 @@ export default function VaultPage() {
     setBenefits(loadedBenefits);
   }, [vaultAddress, vaultInfo.tokenAddress]);
 
-  const tierBenefits = benefits ? getBenefitsByTier(benefits, Number(userStake.tier || 0n)) : [];
+  const tierBenefits = benefits ? getBenefitsByTier(benefits, Number(userStake.tier || BigInt(0))) : [];
 
   const [stakeAmount, setStakeAmount] = useState('');
   const [unstakeAmount, setUnstakeAmount] = useState('');
@@ -48,22 +48,22 @@ export default function VaultPage() {
 
   const getUserTier = (staked: bigint) => {
     const stakedNum = Number(staked);
-    const bronze = Number(vaultInfo.bronzeTier || 0n);
-    const silver = Number(vaultInfo.silverTier || 0n);
-    const gold = Number(vaultInfo.goldTier || 0n);
+    const bronze = Number(vaultInfo.bronzeTier || BigInt(0));
+    const silver = Number(vaultInfo.silverTier || BigInt(0));
+    const gold = Number(vaultInfo.goldTier || BigInt(0));
     if (stakedNum >= gold) return { name: 'Gold', emoji: '🥇' };
     if (stakedNum >= silver) return { name: 'Silver', emoji: '🥈' };
     if (stakedNum >= bronze) return { name: 'Bronze', emoji: '🥉' };
     return null;
   };
 
-  const currentTier = getUserTier(userStake.stakedAmount || 0n);
+  const currentTier = getUserTier(userStake.stakedAmount || BigInt(0));
 
   const getNextTier = () => {
-    const stakedNum = Number(userStake.stakedAmount || 0n);
-    const bronze = Number(vaultInfo.bronzeTier || 0n);
-    const silver = Number(vaultInfo.silverTier || 0n);
-    const gold = Number(vaultInfo.goldTier || 0n);
+    const stakedNum = Number(userStake.stakedAmount || BigInt(0));
+    const bronze = Number(vaultInfo.bronzeTier || BigInt(0));
+    const silver = Number(vaultInfo.silverTier || BigInt(0));
+    const gold = Number(vaultInfo.goldTier || BigInt(0));
     if (stakedNum < bronze) return { name: 'Bronze', emoji: '🥉', min: bronze };
     if (stakedNum < silver) return { name: 'Silver', emoji: '🥈', min: silver };
     if (stakedNum < gold) return { name: 'Gold', emoji: '🥇', min: gold };
@@ -192,7 +192,7 @@ export default function VaultPage() {
                   </div>
                 </div>
 
-                {userStake.rewards && userStake.rewards > 0n && (
+                {userStake.rewards && userStake.rewards > BigInt(0) && (
                   <div style={{background:'rgba(34,197,94,0.1)', border:'1px solid rgba(34,197,94,0.3)', borderRadius:'12px', padding:'16px', textAlign:'center', marginBottom:'20px'}}>
                     <p style={{color:'#9ca3af', fontSize:'12px', marginBottom:'8px'}}>Rewards Available</p>
                     <p style={{color:'#4ade80', fontSize:'28px', fontWeight:'bold', marginBottom:'12px'}}>+{formatAmount(userStake.rewards)}</p>
@@ -307,7 +307,7 @@ export default function VaultPage() {
                       {name:'Gold', emoji:'🥇', min:vaultInfo.goldTier},
                     ].map((tier) => {
                       const isActive = currentTier?.name === tier.name;
-                      const isUnlocked = (userStake.stakedAmount || 0n) >= (tier.min || 0n);
+                      const isUnlocked = (userStake.stakedAmount || BigInt(0)) >= (tier.min || BigInt(0));
                       return (
                         <div key={tier.name} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background:'rgba(10,22,40,0.4)', borderRadius:'8px', padding:'10px 14px', border:`1px solid ${isActive ? 'rgba(0,82,255,0.5)' : 'rgba(255,255,255,0.05)'}`}}>
                           <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
@@ -325,10 +325,10 @@ export default function VaultPage() {
                       <div style={{marginTop:'8px', paddingTop:'12px', borderTop:'1px solid rgba(255,255,255,0.05)'}}>
                         <div style={{display:'flex', justifyContent:'space-between', marginBottom:'6px'}}>
                           <span style={{color:'#9ca3af', fontSize:'12px'}}>Next: {nextTier.name}</span>
-                          <span style={{color:'white', fontSize:'12px', fontWeight:'600'}}>{Math.round((Number(userStake.stakedAmount||0n) / nextTier.min) * 100)}%</span>
+                          <span style={{color:'white', fontSize:'12px', fontWeight:'600'}}>{Math.round((Number(userStake.stakedAmount||BigInt(0)) / nextTier.min) * 100)}%</span>
                         </div>
                         <div style={{width:'100%', background:'rgba(10,22,40,0.6)', borderRadius:'999px', height:'6px'}}>
-                          <div style={{width:`${Math.min((Number(userStake.stakedAmount||0n)/nextTier.min)*100,100)}%`, background:'linear-gradient(135deg, #0052FF, #0046DD)', height:'100%', borderRadius:'999px'}} />
+                          <div style={{width:`${Math.min((Number(userStake.stakedAmount||BigInt(0))/nextTier.min)*100,100)}%`, background:'linear-gradient(135deg, #0052FF, #0046DD)', height:'100%', borderRadius:'999px'}} />
                         </div>
                       </div>
                     )}
