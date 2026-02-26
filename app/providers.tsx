@@ -1,15 +1,31 @@
 'use client';
-
 import '@rainbow-me/rainbowkit/styles.css';
-import { getDefaultConfig, RainbowKitProvider } from '@rainbow-me/rainbowkit';
-import { WagmiProvider } from 'wagmi';
+import { RainbowKitProvider, connectorsForWallets } from '@rainbow-me/rainbowkit';
+import { metaMaskWallet, coinbaseWallet, rainbowWallet, walletConnectWallet } from '@rainbow-me/rainbowkit/wallets';
+import { WagmiProvider, createConfig, http } from 'wagmi';
 import { base, baseSepolia } from 'wagmi/chains';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
-const config = getDefaultConfig({
-  appName: 'Creator Vault',
-  projectId: 'c8d3ddd30c603291c8faad3b27058cee',
+const connectors = connectorsForWallets(
+  [
+    {
+      groupName: 'Popular',
+      wallets: [metaMaskWallet, coinbaseWallet, rainbowWallet, walletConnectWallet],
+    },
+  ],
+  {
+    appName: 'Creator Vault',
+    projectId: 'c8d3ddd30c603291c8faad3b27058cee',
+  }
+);
+
+const config = createConfig({
+  connectors,
   chains: [base, baseSepolia],
+  transports: {
+    [base.id]: http(),
+    [baseSepolia.id]: http(),
+  },
   ssr: true,
 });
 
