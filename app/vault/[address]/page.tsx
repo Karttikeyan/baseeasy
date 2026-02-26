@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { useVaultInfo, useUserStake, useStakersCount, useRewardsPool, useTokenInfo } from '../../../hooks/useVaultData';
+import { useVaultInfo, useUserStake, useStakersCount, useRewardsPool, useTokenInfo, useVaultStakers } from '../../../hooks/useVaultData';
 import { useStake, useUnstake, useClaimRewards, useApproveToken } from '../../../hooks/useVaultActions';
 import { parseUnits } from 'viem';
 import { getContractAddresses } from '../../../contracts/addresses';
@@ -25,6 +25,21 @@ export default function VaultPage() {
   const { rewardsPool } = useRewardsPool(vaultAddress);
   const tokenInfo = useTokenInfo(vaultInfo.tokenAddress as `0x${string}` | undefined, address);
   const userStake = useUserStake(vaultAddress, address);
+
+  const { stakers } = useVaultStakers(vaultAddress, Number(stakersCount || BigInt(0)));
+
+  // Calcular posición del usuario
+  const userPosition = stakers.findIndex(s => s.address?.toLowerCase() === address?.toLowerCase()) + 1;
+  const tierCounts = { gold: 0, silver: 0, bronze: 0 };
+  const goldMin = Number(vaultInfo.goldTier || BigInt(0));
+  const silverMin = Number(vaultInfo.silverTier || BigInt(0));
+  const bronzeMin = Number(vaultInfo.bronzeTier || BigInt(0));
+  stakers.forEach(s => {
+    const amt = Number(s.stakedAmount || BigInt(0));
+    if (amt >= goldMin && goldMin > 0) tierCounts.gold++;
+    else if (amt >= silverMin && silverMin > 0) tierCounts.silver++;
+    else if (amt >= bronzeMin && bronzeMin > 0) tierCounts.bronze++;
+  });
 
   const [benefits, setBenefits] = useState<VaultBenefits | null>(null);
   const [showTiers, setShowTiers] = useState(false);
@@ -155,6 +170,38 @@ export default function VaultPage() {
               </div>
             ))}
           </div>
+
+          {/* Leaderboard position - solo si conectado y stakeando */}
+          {isConnected && userStake.stakedAmount && userStake.stakedAmount > BigInt(0) && stakers.length > 0 && (
+            <div style={{background:'linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))', border:'1px solid rgba(0,82,255,0.2)', borderRadius:'16px', padding:'20px'}}>
+              <h2 style={{color:'white', fontSize:'16px', fontWeight:'bold', marginBottom:'16px'}}>📊 Your Position</h2>
+              <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px', marginBottom:'16px'}}>
+                <div style={{textAlign:'center', background:'rgba(10,22,40,0.6)', borderRadius:'12px', padding:'14px'}}>
+                  <p style={{color:'#9ca3af', fontSize:'11px', marginBottom:'4px'}}>Rank</p>
+                  <p style={{color:'white', fontSize:'24px', fontWeight:'bold'}}>#{userPosition || '—'}</p>
+                  <p style={{color:'#6b7280', fontSize:'11px'}}>of {stakers.length} stakers</p>
+                </div>
+                <div style={{textAlign:'center', background:'rgba(10,22,40,0.6)', borderRadius:'12px', padding:'14px'}}>
+                  <p style={{color:'#9ca3af', fontSize:'11px', marginBottom:'4px'}}>Top</p>
+                  <p style={{color:'#4ade80', fontSize:'24px', fontWeight:'bold'}}>{userPosition && stakers.length ? Math.round((userPosition / stakers.length) * 100) : '—'}%</p>
+                  <p style={{color:'#6b7280', fontSize:'11px'}}>of holders</p>
+                </div>
+              </div>
+              <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:'8px'}}>
+                {[
+                  {emoji:'🥇', label:'Gold', count:tierCounts.gold},
+                  {emoji:'🥈', label:'Silver', count:tierCounts.silver},
+                  {emoji:'🥉', label:'Bronze', count:tierCounts.bronze},
+                ].map(({emoji, label, count}) => (
+                  <div key={label} style={{textAlign:'center', background:'rgba(10,22,40,0.4)', borderRadius:'8px', padding:'10px'}}>
+                    <p style={{fontSize:'16px', marginBottom:'2px'}}>{emoji}</p>
+                    <p style={{color:'white', fontSize:'16px', fontWeight:'bold'}}>{count}</p>
+                    <p style={{color:'#6b7280', fontSize:'10px'}}>{label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {!isConnected ? (
             <div style={cardBlue}>

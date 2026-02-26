@@ -187,3 +187,41 @@ export function useTokenInfo(tokenAddress: `0x${string}` | undefined, userAddres
     balance: data[2].result as bigint | undefined,
   };
 }
+
+// Hook para obtener lista de stakers y sus tiers
+export function useVaultStakers(vaultAddress: `0x${string}` | undefined, count: number) {
+  const chainId = useChainId();
+  const addresses = getContractAddresses(chainId);
+
+  const stakerContracts = Array.from({ length: count }, (_, i) => ({
+    address: addresses.vaultFactory as `0x${string}`,
+    abi: VAULT_FACTORY_ABI,
+    functionName: 'vaultStakers' as const,
+    args: [vaultAddress!, BigInt(i)] as [`0x${string}`, bigint],
+  }));
+
+  const { data: stakerAddresses } = useReadContracts({
+    contracts: stakerContracts,
+    query: { enabled: !!vaultAddress && count > 0 },
+  });
+
+  const stakeContracts = (stakerAddresses || []).map(s => ({
+    address: addresses.vaultFactory as `0x${string}`,
+    abi: VAULT_FACTORY_ABI,
+    functionName: 'getUserStake' as const,
+    args: s?.result ? [vaultAddress!, s.result as `0x${string}`] as [`0x${string}`, `0x${string}`] : undefined,
+  }));
+
+  const { data: stakeData } = useReadContracts({
+    contracts: stakeContracts,
+    query: { enabled: !!vaultAddress && (stakerAddresses?.length || 0) > 0 },
+  });
+
+  const stakers = (stakerAddresses || []).map((s, i) => ({
+    address: s?.result as `0x${string}` | undefined,
+    stakedAmount: (stakeData?.[i]?.result as any)?.[0] as bigint | undefined,
+    tier: (stakeData?.[i]?.result as any)?.[2] as bigint | undefined,
+  }));
+
+  return { stakers };
+}

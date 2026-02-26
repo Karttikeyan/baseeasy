@@ -42,3 +42,4 @@ next-env.d.ts
 project.tar.gz
 .next/
 project.tar.gz
+.env*.local
