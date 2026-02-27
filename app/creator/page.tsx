@@ -10,7 +10,7 @@ import { parseUnits, parseEther } from 'viem';
 import { getContractAddresses } from '../../contracts/addresses';
 import { VAULT_FACTORY_ABI, ERC20_ABI } from '../../contracts/abis';
 import { base } from 'wagmi/chains';
-import { useVaultInfo, useStakersCount, useRewardsPool, useTokenInfo } from '../../hooks/useVaultData';
+import { useVaultInfo, useStakersCount, useRewardsPool, useTokenInfo, useVaultStakers } from '../../hooks/useVaultData';
 
 type View = 'overview' | 'deploy' | 'manage';
 
@@ -86,6 +86,8 @@ export default function CreatorDashboard() {
   const { stakersCount } = useStakersCount(hasVault ? (primaryVault as `0x${string}`) : undefined);
   const { rewardsPool } = useRewardsPool(hasVault ? (primaryVault as `0x${string}`) : undefined);
   const tokenInfo = useTokenInfo(vaultInfo.tokenAddress as `0x${string}` | undefined, address);
+
+  const { stakers } = useVaultStakers(hasVault ? (primaryVault as `0x${string}`) : undefined, Number(stakersCount || BigInt(0)));
 
   const { writeContract: createVault, data: createHash, isPending: isCreating } = useWriteContract();
   const { isSuccess: createSuccess } = useWaitForTransactionReceipt({ hash: createHash });
