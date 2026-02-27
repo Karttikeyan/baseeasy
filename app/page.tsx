@@ -83,7 +83,7 @@ export default function Home() {
                 {label:'Membership Tiers', desc:'Bronze, Silver & Gold unlockable benefits'},
                 {label:'Real Holder Benefits', desc:'Discord, content, events and more'},
               ].map(({label, desc}, i) => (
-                <div key={label} style={{display:'flex', alignItems:'center', gap:'16px', padding:'12px 0', borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.05)' : 'none'}}>
+                <div key={label} style={{display:'flex', alignItems:'center', gap:'16px', padding:'12px 0', borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.05)' : 'none', textAlign:'left'}}>
                   <div style={{width:'32px', height:'32px', borderRadius:'50%', background:'rgba(34,197,94,0.15)', border:'1px solid rgba(34,197,94,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0}}>
                     <span style={{color:'#4ade80', fontSize:'16px'}}>✓</span>
                   </div>
