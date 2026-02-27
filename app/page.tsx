@@ -77,13 +77,13 @@ export default function Home() {
               </p>
             </div>
 
-            <div style={{background:'linear-gradient(135deg, rgba(15,30,58,0.9), rgba(10,22,40,0.7))', border:'1px solid rgba(0,82,255,0.15)', borderRadius:'20px', padding:'24px', marginBottom:'28px', textAlign:'left'}}>
+            <div style={{background:'linear-gradient(135deg, rgba(15,30,58,0.9), rgba(10,22,40,0.7))', border:'1px solid rgba(0,82,255,0.15)', borderRadius:'20px', padding:'24px', marginBottom:'28px'}}>
               {[
                 {label:'Staking with APR', desc:'Earn real yield on your creator tokens'},
                 {label:'Membership Tiers', desc:'Bronze, Silver & Gold unlockable benefits'},
                 {label:'Real Holder Benefits', desc:'Discord, content, events and more'},
               ].map(({label, desc}, i) => (
-                <div key={label} style={{display:'flex', alignItems:'center', gap:'16px', padding:'12px 0', borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.05)' : 'none', textAlign:'left'}}>
+                <div key={label} style={{display:'flex', alignItems:'center', gap:'16px', padding:'12px 0', borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.05)' : 'none'}}>
                   <div style={{width:'32px', height:'32px', borderRadius:'50%', background:'rgba(34,197,94,0.15)', border:'1px solid rgba(34,197,94,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0}}>
                     <span style={{color:'#4ade80', fontSize:'16px'}}>✓</span>
                   </div>
