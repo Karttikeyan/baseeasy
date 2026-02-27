@@ -434,158 +434,203 @@ export default function CreatorDashboard() {
           </div>
         )}
 
-                {selectedView === 'manage' && hasVault && (
-          <div style={{maxWidth:"1024px", margin:"0 auto", padding:"48px 32px"}}>
+        {selectedView === 'manage' && hasVault && (
+          <div style={{maxWidth:"1100px", margin:"0 auto", padding:"48px 32px"}}>
             <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:"24px", alignItems:"start"}}>
-              
-              {/* Columna izquierda */}
-              <div style={{display:"flex", flexDirection:"column", gap:"24px"}}>
-                
-                <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px"}}>
-                  <h3 className="text-lg font-bold text-white mb-4">Fund Rewards</h3>
-                  {(isApproving || isFunding) && (
-                    <div className="mb-4 bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 flex items-center gap-2">
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-400"></div>
-                      <p className="text-blue-400 text-sm">{isApproving ? '1/2: Approving...' : '2/2: Funding...'}</p>
-                    </div>
-                  )}
-                  {fundSuccess && (
-                    <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-lg p-3">
-                      <p className="text-green-400 text-sm font-semibold">Rewards added!</p>
-                    </div>
-                  )}
-                  <div className="mb-4">
-                    <label className="block text-sm text-gray-400 mb-2">Amount</label>
-                    <input type="number" value={fundAmount} onChange={(e) => setFundAmount(e.target.value)} placeholder="1000" disabled={isApproving || isFunding} style={{color:'white'}} className="w-full bg-[#0a1628]/80 border border-white/10 rounded-xl px-4 py-6 text-white caret-white text-3xl font-bold text-center disabled:opacity-50" />
-                    <div className="flex justify-between mt-2 text-xs">
-                      <span className="text-gray-500">Pool: {formatAmount(rewardsPool)}</span>
-                      <span className="text-gray-400">{tokenInfo.symbol}</span>
-                    </div>
-                  </div>
-                  <button onClick={handleFundRewards} disabled={isApproving || isFunding || !fundAmount} className="w-full bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-bold disabled:opacity-50 transition-all">
-                    {isApproving ? '1/2: Approving...' : isFunding ? '2/2: Funding...' : 'Add Rewards'}
-                  </button>
+            <div style={{display:"flex", flexDirection:"column", gap:"24px"}}>
+            <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px"}}>
+              <h3 className="text-lg font-bold text-white mb-4">Fund Rewards</h3>
+              {(isApproving || isFunding) && (
+                <div className="mb-4 bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-400"></div>
+                  <p className="text-blue-400 text-sm">{isApproving ? '1/2: Approving...' : '2/2: Funding...'}</p>
                 </div>
-
-                <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px"}}>
-                  <h3 className="text-lg font-bold text-white mb-4">Update APR</h3>
-                  {updateSuccess && (
-                    <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-lg p-3">
-                      <p className="text-green-400 text-sm font-semibold">APR updated!</p>
-                    </div>
-                  )}
-                  <div className="mb-4">
-                    <label className="block text-sm text-gray-400 mb-2">New APR</label>
-                    <div className="relative">
-                      <input type="number" value={newApr} onChange={(e) => setNewApr(e.target.value)} placeholder="25" disabled={isUpdating} style={{color:'white'}} className="w-full bg-[#0a1628]/80 border border-white/10 rounded-xl px-4 py-6 text-white caret-white text-3xl font-bold text-center disabled:opacity-50" />
-                      <span className="absolute right-6 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-500">%</span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-2 text-center">Current: {vaultInfo.apr?.toString()}%</p>
-                  </div>
-                  <button onClick={handleUpdateAPR} disabled={isUpdating || !newApr} className="w-full bg-[#0052FF] hover:bg-[#0046DD] text-white py-4 rounded-xl font-bold disabled:opacity-50 transition-all">
-                    {isUpdating ? 'Updating...' : 'Update APR'}
-                  </button>
+              )}
+              {fundSuccess && (
+                <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-lg p-3">
+                  <p className="text-green-400 text-sm font-semibold">Rewards added!</p>
                 </div>
-
-                <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px"}}>
-                  <div className="flex items-center justify-between mb-5">
-                    <h3 className="text-lg font-bold text-white">Member Benefits</h3>
-                    <button onClick={() => { setEditingBenefits(!editingBenefits); if (!editingBenefits) { setBronzeInput(benefits.bronze.join('\n')); setSilverInput(benefits.silver.join('\n')); setGoldInput(benefits.gold.join('\n')); } }} className="text-sm text-[#0052FF] hover:text-blue-300 font-semibold transition-colors">
-                      {editingBenefits ? 'Cancel' : 'Edit'}
-                    </button>
-                  </div>
-                  {benefitsSaved && (
-                    <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-lg p-3">
-                      <p className="text-green-400 text-sm font-semibold">Benefits saved!</p>
-                    </div>
-                  )}
-                  {editingBenefits ? (
-                    <div className="space-y-4">
-                      <p className="text-xs text-gray-500">One benefit per line</p>
-                      {[
-                        {emoji:'🥉', label:'Bronze', color:'text-orange-400', value:bronzeInput, set:setBronzeInput},
-                        {emoji:'🥈', label:'Silver', color:'text-gray-300', value:silverInput, set:setSilverInput},
-                        {emoji:'🥇', label:'Gold', color:'text-yellow-400', value:goldInput, set:setGoldInput},
-                      ].map(({emoji, label, color, value, set}) => (
-                        <div key={label}>
-                          <label className={`block text-sm font-semibold mb-2 ${color}`}>{emoji} {label}</label>
-                          <textarea value={value} onChange={(e) => set(e.target.value)} rows={3} style={{color:'white'}} className="w-full bg-[#0a1628]/80 border border-white/10 rounded-xl px-4 py-3 text-white caret-white text-sm focus:outline-none focus:border-[#0052FF] resize-none" />
-                        </div>
-                      ))}
-                      <button onClick={handleSaveBenefits} className="w-full bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white py-3 rounded-xl font-bold transition-all">Save Benefits</button>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {[
-                        {emoji:'🥉', label:'Bronze', color:'text-orange-400', border:'border-orange-500/20', items:benefits.bronze},
-                        {emoji:'🥈', label:'Silver', color:'text-gray-300', border:'border-gray-400/20', items:benefits.silver},
-                        {emoji:'🥇', label:'Gold', color:'text-yellow-400', border:'border-yellow-500/20', items:benefits.gold},
-                      ].map(({emoji, label, color, border, items}) => (
-                        <div key={label} className={`bg-[#0a1628]/60 border ${border} rounded-xl p-4`}>
-                          <p className={`text-sm font-bold mb-2 ${color}`}>{emoji} {label}</p>
-                          <ul className="space-y-1">
-                            {items.length > 0 ? items.map((item, i) => (
-                              <li key={i} className="text-sm text-gray-300 flex items-start gap-2"><span className="text-gray-600 mt-0.5">-</span>{item}</li>
-                            )) : (
-                              <li className="text-sm text-gray-600 italic">No benefits set</li>
-                            )}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="text-center pb-8">
-                  <a href={`https://basescan.org/address/${primaryVault}`} target="_blank" style={{display:"inline-block", background:"rgba(255,255,255,0.08)", border:"1px solid rgba(255,255,255,0.1)", color:"white", padding:"12px 24px", borderRadius:"12px", fontWeight:"600", fontSize:"14px", textDecoration:"none"}}>
-                    View on BaseScan
-                  </a>
+              )}
+              <div className="mb-4">
+                <label className="block text-sm text-gray-400 mb-2">Amount</label>
+                <input
+                  type="number"
+                  value={fundAmount}
+                  onChange={(e) => setFundAmount(e.target.value)}
+                  placeholder="1000"
+                  disabled={isApproving || isFunding}
+                  style={{ color: 'white' }}
+                  className="w-full bg-[#0a1628]/80 border border-white/10 rounded-xl px-4 py-6 text-white caret-white text-3xl font-bold text-center disabled:opacity-50"
+                />
+                <div className="flex justify-between mt-2 text-xs">
+                  <span className="text-gray-500">Pool: {formatAmount(rewardsPool)}</span>
+                  <span className="text-gray-400">{tokenInfo.symbol}</span>
                 </div>
               </div>
+              <button
+                onClick={handleFundRewards}
+                disabled={isApproving || isFunding || !fundAmount}
+                className="w-full bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-bold disabled:opacity-50 transition-all">
+                {isApproving ? '1/2: Approving...' : isFunding ? '2/2: Funding...' : 'Add Rewards'}
+              </button>
+            </div>
 
-              {/* Columna derecha - Holders */}
-              <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px", position:"sticky", top:"88px", maxHeight:"80vh", overflowY:"auto"}}>
-                <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"16px"}}>
-                  <h3 className="text-lg font-bold text-white">Holders</h3>
-                  <span style={{background:"rgba(0,82,255,0.15)", border:"1px solid rgba(0,82,255,0.3)", borderRadius:"20px", padding:"4px 12px", color:"#9ca3af", fontSize:"13px"}}>{stakers.length} stakers</span>
+            <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px"}}>
+              <h3 className="text-lg font-bold text-white mb-4">Update APR</h3>
+              {updateSuccess && (
+                <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-lg p-3">
+                  <p className="text-green-400 text-sm font-semibold">APR updated!</p>
                 </div>
-                {stakers.length === 0 ? (
-                  <p style={{color:"#6b7280", fontSize:"14px", textAlign:"center", padding:"32px 0"}}>No holders yet</p>
-                ) : (
-                  <div style={{display:"flex", flexDirection:"column", gap:"8px"}}>
-                    <div style={{display:"grid", gridTemplateColumns:"1fr 60px 90px", gap:"8px", padding:"0 8px", marginBottom:"4px"}}>
-                      <span style={{color:"#6b7280", fontSize:"11px"}}>ADDRESS</span>
-                      <span style={{color:"#6b7280", fontSize:"11px", textAlign:"center"}}>TIER</span>
-                      <span style={{color:"#6b7280", fontSize:"11px", textAlign:"right"}}>STAKED</span>
-                    </div>
-                    {stakers.map((staker, i) => {
-                      if (!staker.address) return null;
-                      const amt = Number(staker.stakedAmount || BigInt(0));
-                      const gold = Number(vaultInfo.goldTier || BigInt(0));
-                      const silver = Number(vaultInfo.silverTier || BigInt(0));
-                      const bronze = Number(vaultInfo.bronzeTier || BigInt(0));
-                      const tier = amt >= gold && gold > 0 ? {name:'Gold', emoji:'🥇'} : amt >= silver && silver > 0 ? {name:'Silver', emoji:'🥈'} : amt >= bronze && bronze > 0 ? {name:'Bronze', emoji:'🥉'} : null;
-                      return (
-                        <div key={i} style={{display:"grid", gridTemplateColumns:"1fr 60px 90px", gap:"8px", background:"rgba(10,22,40,0.6)", borderRadius:"10px", padding:"12px", alignItems:"center"}}>
-                          <a href={`https://basescan.org/address/${staker.address}`} target="_blank" rel="noopener noreferrer" style={{color:"#0052FF", fontSize:"13px", fontFamily:"monospace", textDecoration:"none"}}>
-                            {staker.address.slice(0,6)}...{staker.address.slice(-4)}
-                          </a>
-                          <div style={{textAlign:"center"}}>
-                            {tier ? <span style={{fontSize:"16px"}} title={tier.name}>{tier.emoji}</span> : <span style={{color:"#4b5563", fontSize:"12px"}}>—</span>}
-                          </div>
-                          <div style={{textAlign:"right"}}>
-                            <p style={{color:"white", fontSize:"13px", fontWeight:"600"}}>{formatAmount(staker.stakedAmount)}</p>
-                            <p style={{color:"#6b7280", fontSize:"10px"}}>{tokenInfo.symbol}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+              )}
+              <div className="mb-4">
+                <label className="block text-sm text-gray-400 mb-2">New APR</label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    value={newApr}
+                    onChange={(e) => setNewApr(e.target.value)}
+                    placeholder="25"
+                    disabled={isUpdating}
+                    style={{ color: 'white' }}
+                    className="w-full bg-[#0a1628]/80 border border-white/10 rounded-xl px-4 py-6 text-white caret-white text-3xl font-bold text-center disabled:opacity-50"
+                  />
+                  <span className="absolute right-6 top-1/2 -translate-y-1/2 text-xl font-bold text-gray-500">%</span>
+                </div>
+                <p className="text-xs text-gray-500 mt-2 text-center">Current: {vaultInfo.apr?.toString()}%</p>
               </div>
+              <button
+                onClick={handleUpdateAPR}
+                disabled={isUpdating || !newApr}
+                className="w-full bg-[#0052FF] hover:bg-[#0046DD] text-white py-4 rounded-xl font-bold disabled:opacity-50 transition-all">
+                {isUpdating ? 'Updating...' : 'Update APR'}
+              </button>
+            </div>
+
+            <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px"}}>
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="text-lg font-bold text-white">Member Benefits</h3>
+                <button
+                  onClick={() => {
+                    setEditingBenefits(!editingBenefits);
+                    if (!editingBenefits) {
+                      setBronzeInput(benefits.bronze.join('\n'));
+                      setSilverInput(benefits.silver.join('\n'));
+                      setGoldInput(benefits.gold.join('\n'));
+                    }
+                  }}
+                  className="text-sm text-[#0052FF] hover:text-blue-300 font-semibold transition-colors">
+                  {editingBenefits ? 'Cancel' : 'Edit'}
+                </button>
+              </div>
+              {benefitsSaved && (
+                <div className="mb-4 bg-green-500/10 border border-green-500/30 rounded-lg p-3">
+                  <p className="text-green-400 text-sm font-semibold">Benefits saved!</p>
+                </div>
+              )}
+              {editingBenefits ? (
+                <div className="space-y-4">
+                  <p className="text-xs text-gray-500">One benefit per line</p>
+                  {[
+                    { emoji: '🥉', label: 'Bronze', color: 'text-orange-400', value: bronzeInput, set: setBronzeInput },
+                    { emoji: '🥈', label: 'Silver', color: 'text-gray-300', value: silverInput, set: setSilverInput },
+                    { emoji: '🥇', label: 'Gold', color: 'text-yellow-400', value: goldInput, set: setGoldInput },
+                  ].map(({ emoji, label, color, value, set }) => (
+                    <div key={label}>
+                      <label className={`block text-sm font-semibold mb-2 ${color}`}>{emoji} {label}</label>
+                      <textarea
+                        value={value}
+                        onChange={(e) => set(e.target.value)}
+                        rows={3}
+                        style={{ color: 'white' }}
+                        className="w-full bg-[#0a1628]/80 border border-white/10 rounded-xl px-4 py-3 text-white caret-white text-sm focus:outline-none focus:border-[#0052FF] resize-none"
+                      />
+                    </div>
+                  ))}
+                  <button
+                    onClick={handleSaveBenefits}
+                    className="w-full bg-gradient-to-r from-[#0052FF] to-[#0046DD] text-white py-3 rounded-xl font-bold transition-all">
+                    Save Benefits
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {[
+                    { emoji: '🥉', label: 'Bronze', color: 'text-orange-400', border: 'border-orange-500/20', items: benefits.bronze },
+                    { emoji: '🥈', label: 'Silver', color: 'text-gray-300', border: 'border-gray-400/20', items: benefits.silver },
+                    { emoji: '🥇', label: 'Gold', color: 'text-yellow-400', border: 'border-yellow-500/20', items: benefits.gold },
+                  ].map(({ emoji, label, color, border, items }) => (
+                    <div key={label} className={`bg-[#0a1628]/60 border ${border} rounded-xl p-4`}>
+                      <p className={`text-sm font-bold mb-2 ${color}`}>{emoji} {label}</p>
+                      <ul className="space-y-1">
+                        {items.length > 0 ? items.map((item, i) => (
+                          <li key={i} className="text-sm text-gray-300 flex items-start gap-2">
+                            <span className="text-gray-600 mt-0.5">-</span>
+                            {item}
+                          </li>
+                        )) : (
+                          <li className="text-sm text-gray-600 italic">No benefits set</li>
+                        )}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="text-center pb-8">
+              <a href={`https://basescan.org/address/${primaryVault}`} target="_blank"
+                style={{display:"inline-block", background:"rgba(255,255,255,0.08)", border:"1px solid rgba(255,255,255,0.1)", color:"white", padding:"12px 24px", borderRadius:"12px", fontWeight:"600", fontSize:"14px", textDecoration:"none"}}>
+                View on BaseScan
+              </a>
+            </div>
+            </div>
+
+            {/* Holders */}
+            <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(255,255,255,0.1)", borderRadius:"16px", padding:"24px", position:"sticky", top:"88px", maxHeight:"80vh", overflowY:"auto"}}>
+              <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"16px"}}>
+                <h3 className="text-lg font-bold text-white">Holders</h3>
+                <span style={{background:"rgba(0,82,255,0.15)", border:"1px solid rgba(0,82,255,0.3)", borderRadius:"20px", padding:"4px 12px", color:"#9ca3af", fontSize:"13px"}}>{stakers.length} stakers</span>
+              </div>
+              {stakers.length === 0 ? (
+                <p style={{color:"#6b7280", fontSize:"14px", textAlign:"center", padding:"32px 0"}}>No holders yet</p>
+              ) : (
+                <div style={{display:"flex", flexDirection:"column", gap:"8px"}}>
+                  <div style={{display:"grid", gridTemplateColumns:"1fr 60px 90px", gap:"8px", padding:"0 8px", marginBottom:"4px"}}>
+                    <span style={{color:"#6b7280", fontSize:"11px"}}>ADDRESS</span>
+                    <span style={{color:"#6b7280", fontSize:"11px", textAlign:"center"}}>TIER</span>
+                    <span style={{color:"#6b7280", fontSize:"11px", textAlign:"right"}}>STAKED</span>
+                  </div>
+                  {stakers.map((staker, i) => {
+                    if (!staker.address) return null;
+                    const amt = Number(staker.stakedAmount || BigInt(0));
+                    const gold = Number(vaultInfo.goldTier || BigInt(0));
+                    const silver = Number(vaultInfo.silverTier || BigInt(0));
+                    const bronze = Number(vaultInfo.bronzeTier || BigInt(0));
+                    const tier = amt >= gold && gold > 0 ? {name:'Gold', emoji:'🥇'} : amt >= silver && silver > 0 ? {name:'Silver', emoji:'🥈'} : amt >= bronze && bronze > 0 ? {name:'Bronze', emoji:'🥉'} : null;
+                    return (
+                      <div key={i} style={{display:"grid", gridTemplateColumns:"1fr 60px 90px", gap:"8px", background:"rgba(10,22,40,0.6)", borderRadius:"10px", padding:"12px", alignItems:"center"}}>
+                        <a href={`https://basescan.org/address/${staker.address}`} target="_blank" rel="noopener noreferrer"
+                          style={{color:"#0052FF", fontSize:"13px", fontFamily:"monospace", textDecoration:"none"}}>
+                          {staker.address.slice(0,6)}...{staker.address.slice(-4)}
+                        </a>
+                        <div style={{textAlign:"center"}}>
+                          {tier ? <span style={{fontSize:"16px"}} title={tier.name}>{tier.emoji}</span> : <span style={{color:"#4b5563", fontSize:"12px"}}>—</span>}
+                        </div>
+                        <div style={{textAlign:"right"}}>
+                          <p style={{color:"white", fontSize:"13px", fontWeight:"600"}}>{formatAmount(staker.stakedAmount)}</p>
+                          <p style={{color:"#6b7280", fontSize:"10px"}}>{tokenInfo.symbol}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             </div>
           </div>
         )}
-
-
+      </div>
+    </main>
+  );
+}
