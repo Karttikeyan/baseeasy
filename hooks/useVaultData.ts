@@ -109,8 +109,8 @@ export function useRewardsPool(vaultAddress: `0x${string}` | undefined) {
   const addresses = getContractAddresses(chainId);
 
   const { data, isLoading, error } = useReadContract({
-    address: addresses.rewardsModule as `0x${string}`,
-    abi: REWARDS_MODULE_ABI,
+    address: addresses.vaultFactory as `0x${string}`,
+    abi: VAULT_FACTORY_ABI,
     functionName: 'getRewardsPool',
     args: vaultAddress ? [vaultAddress] : undefined,
     query: {

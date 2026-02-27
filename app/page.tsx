@@ -77,7 +77,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div style={{background:'linear-gradient(135deg, rgba(15,30,58,0.9), rgba(10,22,40,0.7))', border:'1px solid rgba(0,82,255,0.15)', borderRadius:'20px', padding:'24px', marginBottom:'28px'}}>
+            <div style={{background:'linear-gradient(135deg, rgba(15,30,58,0.9), rgba(10,22,40,0.7))', border:'1px solid rgba(0,82,255,0.15)', borderRadius:'20px', padding:'24px', marginBottom:'28px', textAlign:'left'}}>
               {[
                 {label:'Staking with APR', desc:'Earn real yield on your creator tokens'},
                 {label:'Membership Tiers', desc:'Bronze, Silver & Gold unlockable benefits'},
