@@ -250,7 +250,7 @@ export default function CreatorDashboard() {
                 </div>
                 <h1 className="text-base font-bold text-white">Creator Vault</h1>
               </Link>
-              <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
+              <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-2">
                 <button
                   onClick={() => setSelectedView('overview')}
                   disabled={!hasVault}
@@ -275,12 +275,44 @@ export default function CreatorDashboard() {
           </div>
         </nav>
 
+        {/* Mobile tabs */}
+        <div className="flex md:hidden justify-center gap-2 px-4 py-3 border-b border-white/[0.08] bg-[#0a1628]/60">
+          <button onClick={() => setSelectedView('overview')} disabled={!hasVault}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${selectedView === 'overview' ? 'bg-[#0052FF] text-white' : hasVault ? 'text-gray-400' : 'text-gray-600 opacity-50 cursor-not-allowed'}`}>
+            Overview
+          </button>
+          <button onClick={() => setSelectedView('deploy')} disabled={!!hasVault}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${selectedView === 'deploy' ? 'bg-[#0052FF] text-white' : !hasVault ? 'text-gray-400' : 'text-gray-600 opacity-50 cursor-not-allowed'}`}>
+            Deploy
+          </button>
+          <button onClick={() => setSelectedView('manage')} disabled={!hasVault}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${selectedView === 'manage' ? 'bg-[#0052FF] text-white' : hasVault ? 'text-gray-400' : 'text-gray-600 opacity-50 cursor-not-allowed'}`}>
+            Manage
+          </button>
+        </div>
+
+        {/* Mobile tabs */}
+        <div className="flex md:hidden justify-center gap-2 px-4 py-3 border-b border-white/[0.08] bg-[#0a1628]/60">
+          <button onClick={() => setSelectedView('overview')} disabled={!hasVault}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${selectedView === 'overview' ? 'bg-[#0052FF] text-white' : hasVault ? 'text-gray-400' : 'text-gray-600 opacity-50 cursor-not-allowed'}`}>
+            Overview
+          </button>
+          <button onClick={() => setSelectedView('deploy')} disabled={!!hasVault}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${selectedView === 'deploy' ? 'bg-[#0052FF] text-white' : !hasVault ? 'text-gray-400' : 'text-gray-600 opacity-50 cursor-not-allowed'}`}>
+            Deploy
+          </button>
+          <button onClick={() => setSelectedView('manage')} disabled={!hasVault}
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${selectedView === 'manage' ? 'bg-[#0052FF] text-white' : hasVault ? 'text-gray-400' : 'text-gray-600 opacity-50 cursor-not-allowed'}`}>
+            Manage
+          </button>
+        </div>
+
         {selectedView === 'overview' && hasVault && (
           <div style={{maxWidth:"512px", margin:"0 auto", padding:"64px 32px"}}>
             <div style={{background:"linear-gradient(135deg, rgba(15,30,58,0.95), rgba(10,22,40,0.9))", border:"1px solid rgba(0,82,255,0.2)", borderRadius:"16px", padding:"32px", textAlign:"center"}}>
               <p className="text-sm text-gray-400 mb-2">Your Active Vault</p>
               <h2 className="text-3xl font-bold text-white mb-2">${tokenInfo.symbol}</h2>
-              <p className="text-xs text-gray-500 font-mono mb-6">{primaryVault as string}</p>
+              <p className="text-xs text-gray-500 font-mono mb-6 break-all">{(primaryVault as string)?.slice(0,6)}...{(primaryVault as string)?.slice(-4)}</p>
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div className="bg-[#0a1628]/60 rounded-xl p-4">
                   <p className="text-xs text-gray-400 mb-1">Total Locked</p>
