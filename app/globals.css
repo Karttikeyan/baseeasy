@@ -84,3 +84,9 @@ body {
 .animate-pulse-slow {
   animation: pulse-slow 8s ease-in-out infinite;
 }
+
+@media (max-width: 768px) {
+  .manage-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
