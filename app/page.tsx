@@ -30,7 +30,7 @@ export default function Home() {
   );
 
   const securityItems = [
-    { label: 'Audited', desc: 'Slither analysis', icon: <ShieldIcon />, link: null, linkText: '' },
+    { label: 'Audited', desc: 'Slither analysis', icon: <ShieldIcon />, link: '/slither-report.txt', linkText: 'Report →' },
     { label: 'Non-custodial', desc: 'You own your keys', icon: <KeyIcon />, link: null, linkText: '' },
     { label: 'Verified', desc: 'On-chain contract', icon: <CheckIcon />, link: 'https://basescan.org/address/0x5d4aAE1184fb8DDd757df7E3Edd06d05792cb382', linkText: 'BaseScan →' },
     { label: 'Open Source', desc: 'Public repository', icon: <GithubIcon />, link: 'https://github.com/Karttikeyan/creator-vault-frontend', linkText: 'GitHub →' },
