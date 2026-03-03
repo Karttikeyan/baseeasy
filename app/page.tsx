@@ -159,6 +159,8 @@ export default function Home() {
             <span style={{color:'#4b5563', fontSize:'11px'}}>Built on <span style={{color:'#0052FF', fontWeight:'600'}}>Base</span></span>
             <span style={{color:'#4b5563', fontSize:'11px'}}>•</span>
             <a href="https://basescan.org/address/0x5d4aAE1184fb8DDd757df7E3Edd06d05792cb382" target="_blank" rel="noopener noreferrer" style={{color:'#4b5563', fontSize:'11px', textDecoration:'none'}}>Contract</a>
+            <span style={{color:'#4b5563', fontSize:'11px'}}>•</span>
+            <a href="mailto:creatorvaultsupport@gmail.com" style={{color:'#4b5563', fontSize:'11px', textDecoration:'none'}}>Contact</a>
           </div>
         </div>
 
