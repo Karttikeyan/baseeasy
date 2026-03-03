@@ -5,6 +5,7 @@ import { metaMaskWallet, coinbaseWallet, rainbowWallet, walletConnectWallet } fr
 import { WagmiProvider, createConfig, http } from 'wagmi';
 import { base, baseSepolia } from 'wagmi/chains';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
+import { farcasterFrame } from '@farcaster/frame-wagmi-connector';
 
 const connectors = connectorsForWallets(
   [
@@ -20,7 +21,7 @@ const connectors = connectorsForWallets(
 );
 
 const config = createConfig({
-  connectors,
+  connectors: [...connectors(), farcasterFrame()],
   chains: [base, baseSepolia],
   transports: {
     [base.id]: http(),
