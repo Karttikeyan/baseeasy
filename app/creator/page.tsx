@@ -251,7 +251,10 @@ export default function CreatorDashboard() {
                 <h1 className="text-base font-bold text-white">Creator Vault</h1>
               </Link>
               
-              <ConnectButton />
+              <div style={{display:"flex", alignItems:"center", gap:"16px"}}>
+                  <a href="https://creator-vault-1.gitbook.io/creator-vault-docs/" target="_blank" style={{color:"#9ca3af", fontSize:"14px", fontWeight:"600", textDecoration:"none"}}>Docs</a>
+                  <ConnectButton />
+                </div>
             </div>
           </div>
         </nav>

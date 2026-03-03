@@ -75,7 +75,10 @@ export default function ExplorePage() {
               <div style={{display:'flex', alignItems:'center', gap:'24px'}}>
                 <Link href="/explore" style={{color:'white', fontWeight:'600', fontSize:'14px'}}>Explore</Link>
                 <Link href="/creator" style={{color:'#9ca3af', fontSize:'14px'}}>Dashboard</Link>
-                <ConnectButton />
+                <div style={{display:"flex", alignItems:"center", gap:"16px"}}>
+                  <a href="https://creator-vault-1.gitbook.io/creator-vault-docs/" target="_blank" style={{color:"#9ca3af", fontSize:"14px", fontWeight:"600", textDecoration:"none"}}>Docs</a>
+                  <ConnectButton />
+                </div>
               </div>
             </div>
           </div>
