@@ -16,6 +16,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Creator Vault",
   description: "Stake creator tokens. Earn rewards. Unlock access.",
+  other: {
+    'base:app_id': '69a5fa65a0fdf68983d307bd',
+  },
 };
 
 export default function RootLayout({
