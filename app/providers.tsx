@@ -21,7 +21,7 @@ const connectors = connectorsForWallets(
 );
 
 const config = createConfig({
-  connectors: [...connectors(), farcasterFrame()],
+  connectors: [...connectors, farcasterFrame()],
   chains: [base, baseSepolia],
   transports: {
     [base.id]: http(),
