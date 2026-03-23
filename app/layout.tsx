@@ -1,25 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, DM_Serif_Display } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import FarcasterReady from "./components/FarcasterReady";
 
-const geist = Geist({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-geist-sans",
+  variable: "--font-dm-sans",
 });
 
-const geistMono = Geist_Mono({
+const dmSerif = DM_Serif_Display({
   subsets: ["latin"],
-  variable: "--font-geist-mono",
+  weight: "400",
+  variable: "--font-dm-serif",
 });
 
 export const metadata: Metadata = {
-  title: "Creator Vault",
-  description: "Stake creator tokens. Earn rewards. Unlock access.",
-  other: {
-    'base:app_id': '69a5fa65a0fdf68983d307bd',
-  },
+  title: "BaseEasy",
+  description: "Build on Base. No code required.",
 };
 
 export default function RootLayout({
@@ -29,7 +27,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${geist.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${dmSans.variable} ${dmSerif.variable} antialiased`}>
         <Providers><FarcasterReady />{children}</Providers>
       </body>
     </html>
