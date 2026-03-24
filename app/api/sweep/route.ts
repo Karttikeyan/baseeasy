@@ -25,8 +25,28 @@ const CHAINS = [
   { id: '0xa9',       name: 'Manta Pacific', symbol: 'ETH',  coingeckoId: 'ethereum',        rpcUrl: 'https://pacific-rpc.manta.network/http' },
 ];
 
-const BRIDGE_GAS_ESTIMATE = 150000;
-const GAS_SAFETY_BUFFER = 1.3;
+const GAS_SAFETY_BUFFER = 2.0;
+const BRIDGE_GAS_BY_CHAIN: Record<string, number> = {
+  '0x1':     500000,  // Ethereum
+  '0x89':    300000,  // Polygon
+  '0xa':     300000,  // Optimism
+  '0xa4b1':  300000,  // Arbitrum
+  '0x2105':  300000,  // Base
+  '0xa86a':  400000,  // Avalanche
+  '0x38':    400000,  // BNB Chain
+  '0x152':   500000,  // zkSync Era
+  '0x44d':   500000,  // Polygon zkEVM
+  '0xe708':  300000,  // Linea
+  '0x1388':  300000,  // Mantle
+  '0x1284':  300000,  // Moonbeam
+  '0x504':   300000,  // Moonriver
+  '0x64':    300000,  // Gnosis
+  '0x46f':   500000,  // Scroll
+  '0xcc':    300000,  // Metis
+  '0x13e31': 300000,  // Blast
+  '0xa9':    300000,  // Manta Pacific
+};
+const BRIDGE_GAS_ESTIMATE = 400000;
 
 async function getGasPrice(rpcUrl: string): Promise<bigint> {
   try {
@@ -97,7 +117,8 @@ export async function POST(req: NextRequest) {
         const nativeUsd = nativeBalance * nativePrice;
 
         // Calcular gas reservado para la tx
-        const gasCostWei = gasPrice * BigInt(BRIDGE_GAS_ESTIMATE) * BigInt(Math.round(GAS_SAFETY_BUFFER * 100)) / BigInt(100);
+        const chainGasEstimate = BRIDGE_GAS_BY_CHAIN[chain.id] ?? BRIDGE_GAS_ESTIMATE;
+        const gasCostWei = gasPrice * BigInt(chainGasEstimate) * BigInt(Math.round(GAS_SAFETY_BUFFER * 100)) / BigInt(100);
         const gasCostEth = Number(gasCostWei) / 1e18;
         const sweepableNative = Math.max(0, nativeBalance - gasCostEth);
         const sweepableNativeUsd = sweepableNative * nativePrice;

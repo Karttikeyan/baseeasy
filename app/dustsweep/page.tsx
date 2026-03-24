@@ -1,7 +1,11 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
-import { useAccount } from 'wagmi';
+import { useAccount, useWalletClient } from 'wagmi';
+import { EVM, createConfig as createLifiConfig, executeRoute, getRoutes } from '@lifi/sdk';
+import { getWalletClient, switchChain } from '@wagmi/core';
+import { wagmiConfig } from '../providers';
+import { parseEther } from 'viem';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -28,8 +32,22 @@ interface Message {
   content: string;
 }
 
+createLifiConfig({
+  integrator: 'baseeasy',
+  providers: [
+    EVM({
+      getWalletClient: () => getWalletClient(wagmiConfig),
+      switchChain: async (chainId) => {
+        const chain = await switchChain(wagmiConfig, { chainId });
+        return getWalletClient(wagmiConfig, { chainId: chain.id });
+      },
+    }),
+  ],
+});
+
 export default function DustSweep() {
   const { address, isConnected } = useAccount();
+  const { data: walletClient } = useWalletClient();
   const [scanning, setScanning] = useState(false);
   const [results, setResults] = useState<ChainResult[] | null>(null);
   const [totalUsd, setTotalUsd] = useState(0);
@@ -257,34 +275,71 @@ export default function DustSweep() {
                   {selectedTotal > 0 && (
                     <button
                       onClick={async () => {
-                        addFinnMessage(`Ready to sweep $${selectedTotal.toFixed(2)} to Base. The fee will be $${Math.max(0.01, selectedTotal * 0.005).toFixed(2)}.\n\nBefore you confirm in your wallet — it will show a warning about an unrecognized contract. That\'s normal and expected. We built this together, you know exactly what you\'re signing.\n\nGetting the best route for your sweep...`);
+                        if (!walletClient) {
+                          addFinnMessage("Wallet not connected. Please connect your wallet first.");
+                          return;
+                        }
+                        addFinnMessage(`Ready to sweep $${selectedTotal.toFixed(2)} to Base.\n\nBefore you confirm — your wallet will show warnings about unrecognized contracts. That's normal. You know exactly what you're signing because we built this together.\n\nGetting the best routes...`);
                         setSweeping(true);
                         try {
                           const sweepTargets = results!.flatMap(c =>
                             c.tokens.filter(t => selected[`${c.chain}-${t.symbol}`]).map(t => ({
-                              fromChainId: c.chainId,
+                              fromChainId: parseInt(t.native ? c.chainId : c.chainId, 16),
                               fromToken: t.native ? '0x0000000000000000000000000000000000000000' : t.symbol,
                               fromAmount: Math.floor(t.sweepableAmount * 1e18).toString(),
                             }))
                           );
-                          const quotes = await Promise.all(
+                          const routeResults = await Promise.all(
                             sweepTargets.map(target =>
-                              fetch('/api/sweep/execute', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ ...target, toChainId: '8453', toToken: '0x0000000000000000000000000000000000000000', fromAddress: address }),
-                              }).then(r => r.json())
+                              getRoutes({
+                                fromChainId: target.fromChainId,
+                                toChainId: 8453,
+                                fromTokenAddress: target.fromToken,
+                                toTokenAddress: '0x0000000000000000000000000000000000000000',
+                                fromAmount: target.fromAmount,
+                                fromAddress: address!,
+                                toAddress: address!,
+                              }).catch(e => ({ routes: [], error: e.message }))
                             )
                           );
-                          const errors = quotes.filter(q => q.error);
-                          const valid = quotes.filter(q => q.quote);
-                          if (valid.length === 0) {
-                            addFinnMessage(`Couldn\'t find a route for this sweep right now. This can happen with very small amounts or low-liquidity tokens. Try again in a moment.`);
-                          } else {
-                            addFinnMessage(`Got ${valid.length} route${valid.length > 1 ? 's' : ''} ready.${errors.length > 0 ? ` (${errors.length} token${errors.length > 1 ? 's' : ''} couldn\'t be routed and will be skipped)` : ''}\n\nCheck your wallet — you\'ll need to approve ${valid.length} transaction${valid.length > 1 ? 's' : ''}, one per network. Confirm each one and I\'ll track the progress.`);
+                          const validRoutes = routeResults.flatMap(r => ('routes' in r ? r.routes.slice(0, 1) : []));
+                          const errorCount = routeResults.filter(r => !('routes' in r) || r.routes.length === 0).length;
+                          if (validRoutes.length === 0) {
+                            addFinnMessage("Couldn't find routes for this sweep. This can happen with very small amounts. Try again in a moment.");
+                            return;
                           }
-                        } catch {
-                          addFinnMessage("Something went wrong getting the routes. Try again.");
+                          addFinnMessage(`Got ${validRoutes.length} route${validRoutes.length > 1 ? 's' : ''} ready.${errorCount > 0 ? ` (${errorCount} token${errorCount > 1 ? 's' : ''} couldn't be routed)` : ''}\n\nYour wallet will guide you through ${validRoutes.length} transaction${validRoutes.length > 1 ? 's' : ''} — it will ask to switch networks if needed. Confirm each one.`);
+                          let completed = 0;
+                          for (const route of validRoutes) {
+                            try {
+                              addFinnMessage(`Processing transaction ${completed + 1} of ${validRoutes.length}... check your wallet 👀`);
+                              await executeRoute(route, {
+                                updateRouteHook: (updatedRoute) => {
+                                  const step = updatedRoute.steps[0];
+                                  const status = step?.execution?.status;
+                                  if (status === 'DONE') {
+                                    completed++;
+                                    addFinnMessage(`✅ Transaction ${completed} complete!${completed < validRoutes.length ? '\n\nNext one coming up...' : ''}`);
+                                  } else if (status === 'FAILED') {
+                                    const errMsg = step?.execution?.process?.find(p => p.status === 'FAILED')?.message ?? 'unknown error';
+                                    addFinnMessage(`❌ Transaction failed: ${errMsg}`);
+                                  }
+                                },
+                              });
+                            } catch (routeErr: any) {
+                              if (routeErr?.message?.includes('rejected') || routeErr?.message?.includes('denied')) {
+                                addFinnMessage("Transaction cancelled. Nothing was sent. You can try again whenever you're ready.");
+                                break;
+                              } else {
+                                addFinnMessage(`Transaction failed: ${routeErr?.message?.slice(0, 100) ?? 'unknown error'}. Continuing with the rest...`);
+                              }
+                            }
+                          }
+                          if (completed > 0) {
+                            addFinnMessage(`🎉 Sweep complete! ${completed} transaction${completed > 1 ? 's' : ''} sent.\n\nYour funds are on their way to Base — usually 1-3 minutes depending on the network.\n\nWant to sweep again?`);
+                          }
+                        } catch (err: any) {
+                          addFinnMessage(`Something went wrong: ${err?.message?.slice(0, 100) ?? 'unknown error'}. Try again.`);
                         } finally {
                           setSweeping(false);
                         }

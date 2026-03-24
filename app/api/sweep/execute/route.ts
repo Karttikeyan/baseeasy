@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: quote.message }, { status: 400 });
     }
 
+    console.log('TX REQUEST:', JSON.stringify(quote.transactionRequest));
     return NextResponse.json({ quote });
   } catch (err) {
     console.error('SWEEP ERROR:', err);
