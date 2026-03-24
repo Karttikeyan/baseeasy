@@ -1,0 +1,382 @@
+'use client';
+import { useState, useRef, useEffect } from 'react';
+import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { useAccount } from 'wagmi';
+import Image from 'next/image';
+import Link from 'next/link';
+
+interface Token {
+  symbol: string;
+  name: string;
+  balance: number;
+  usdValue: number;
+  native: boolean;
+  sweepable: boolean;
+  sweepableAmount: number;
+  sweepableUsd?: number;
+  gasCostEth?: number;
+}
+
+interface ChainResult {
+  chain: string;
+  chainId: string;
+  tokens: Token[];
+}
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export default function DustSweep() {
+  const { address, isConnected } = useAccount();
+  const [scanning, setScanning] = useState(false);
+  const [results, setResults] = useState<ChainResult[] | null>(null);
+  const [totalUsd, setTotalUsd] = useState(0);
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      role: 'assistant',
+      content: "Hey! I'm Finn 👋\n\nDustSweep finds all the small balances scattered across your wallets on different networks — and consolidates them into Base in one click.\n\nConnect your wallet and I'll scan everything for you.",
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [sweeping, setSweeping] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const addFinnMessage = (content: string) => {
+    setMessages((prev) => [...prev, { role: 'assistant', content }]);
+  };
+
+  const scan = async () => {
+    if (!address) return;
+    setScanning(true);
+    setResults(null);
+    setSelected({});
+    addFinnMessage("Scanning all your wallets across 20 networks... give me a second 🔍");
+
+    try {
+      const res = await fetch('/api/sweep', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address }),
+      });
+      const data = await res.json();
+      setResults(data.chains);
+      setTotalUsd(data.totalUsd);
+
+      const chainsWithDust = data.chains.filter((c: ChainResult) => c.tokens.length > 0);
+      const initialSelected: Record<string, boolean> = {};
+      data.chains.forEach((c: ChainResult) => {
+        c.tokens.forEach((t: Token) => {
+          if (t.sweepable) {
+            initialSelected[`${c.chain}-${t.symbol}`] = true;
+          }
+        });
+      });
+      setSelected(initialSelected);
+
+      if (data.totalUsd < 1) {
+        addFinnMessage("Good news and bad news. Good news: I scanned everything. Bad news: no dust worth sweeping found. Either you're very tidy or your balances are already on Base 🙌");
+      } else {
+        const sweepableCount = Object.keys(initialSelected).length;
+        addFinnMessage(`Found $${data.totalUsd.toFixed(2)} across ${chainsWithDust.length} network${chainsWithDust.length > 1 ? 's' : ''}.\n\nI've already calculated the gas needed for each transaction and set the max sweepable amount for each token — so you won't get stuck without gas.\n\nI've pre-selected ${sweepableCount} token${sweepableCount > 1 ? 's' : ''} for you. Uncheck anything you want to keep. When you're ready, hit Sweep.`);
+      }
+    } catch {
+      addFinnMessage("Something went wrong with the scan. Check your connection and try again.");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const toggleToken = (key: string) => {
+    setSelected((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const selectedTotal = results
+    ? results.reduce((sum, c) =>
+        sum + c.tokens.reduce((s, t) => {
+          const key = `${c.chain}-${t.symbol}`;
+          return selected[key] ? s + (t.sweepableUsd ?? t.usdValue) : s;
+        }, 0), 0)
+    : 0;
+
+  const sendMessage = async () => {
+    if (!input.trim() || loading) return;
+    const userMessage: Message = { role: 'user', content: input.trim() };
+    setMessages((prev) => [...prev, userMessage]);
+    setInput('');
+    setLoading(true);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [...messages, userMessage] }),
+      });
+      const data = await res.json();
+      setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
+    } catch {
+      setMessages((prev) => [...prev, { role: 'assistant', content: "Something went wrong. Try again." }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  return (
+    <main style={{ minHeight: '100vh', background: 'var(--white)', display: 'flex', flexDirection: 'column' }}>
+
+      {/* NAV */}
+      <nav style={{ borderBottom: '1px solid var(--blue-mist)', background: 'var(--white)', position: 'sticky', top: 0, zIndex: 50 }}>
+        <div style={{ maxWidth: '960px', margin: '0 auto', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '56px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <span style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', color: 'var(--blue-accent)', fontWeight: '400' }}>BaseEasy</span>
+            </Link>
+            <span style={{ color: 'var(--blue-mist)' }}>·</span>
+            <span style={{ fontSize: '15px', color: 'var(--text-secondary)', fontWeight: '500' }}>🧹 DustSweep</span>
+          </div>
+          <ConnectButton />
+        </div>
+      </nav>
+
+      {/* MAIN LAYOUT */}
+      <div style={{ flex: 1, maxWidth: '960px', margin: '0 auto', width: '100%', padding: '40px 24px', display: 'grid', gridTemplateColumns: '1fr 420px', gap: '32px', alignItems: 'start' }}>
+
+        {/* LEFT */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div>
+            <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '40px', color: 'var(--text-primary)', fontWeight: '400', marginBottom: '8px' }}>DustSweep</h1>
+            <p style={{ fontSize: '16px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+              Find all your small balances across every network and consolidate them into Base — in one transaction.
+            </p>
+          </div>
+
+          {!isConnected ? (
+            <div style={{ background: 'var(--blue-tint)', border: '1px solid var(--blue-mist)', borderRadius: '16px', padding: '32px', textAlign: 'center' }}>
+              <p style={{ fontSize: '16px', color: 'var(--text-secondary)', marginBottom: '20px' }}>Connect your wallet to start scanning</p>
+              <ConnectButton />
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <button
+                onClick={scan}
+                disabled={scanning}
+                style={{
+                  background: scanning ? 'var(--blue-mist)' : 'var(--blue-accent)',
+                  color: 'white', border: 'none', borderRadius: '12px',
+                  padding: '14px 28px', fontSize: '15px', fontWeight: '600',
+                  cursor: scanning ? 'not-allowed' : 'pointer',
+                  fontFamily: 'var(--font-sans)', width: 'fit-content',
+                }}
+              >
+                {scanning ? 'Scanning...' : '🔍 Scan my wallets'}
+              </button>
+
+              {results && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+
+                  {/* TOTAL CARD */}
+                  <div style={{ background: 'var(--blue-tint)', border: '1px solid var(--blue-mist)', borderRadius: '12px', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Selected to sweep</div>
+                      <div style={{ fontSize: '26px', fontWeight: '700', color: 'var(--blue-accent)' }}>${selectedTotal.toFixed(2)}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Fee (0.5%)</div>
+                      <div style={{ fontSize: '16px', fontWeight: '600', color: 'var(--text-secondary)' }}>${Math.max(0.01, selectedTotal * 0.005).toFixed(2)}</div>
+                    </div>
+                  </div>
+
+                  {/* CHAINS */}
+                  {results.filter(c => c.tokens.length > 0).map((chain) => (
+                    <div key={chain.chain} style={{ border: '1px solid var(--blue-mist)', borderRadius: '12px', overflow: 'hidden' }}>
+                      <div style={{ background: 'var(--blue-tint)', padding: '10px 16px', fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)' }}>
+                        {chain.chain}
+                      </div>
+                      {chain.tokens.map((token) => {
+                        const key = `${chain.chain}-${token.symbol}`;
+                        const isSelected = !!selected[key];
+                        const amount = token.sweepableUsd ?? token.usdValue;
+                        return (
+                          <div
+                            key={token.symbol}
+                            onClick={() => token.sweepable && toggleToken(key)}
+                            style={{
+                              display: 'flex', alignItems: 'center', gap: '12px',
+                              padding: '12px 16px', borderTop: '1px solid var(--blue-tint)',
+                              cursor: token.sweepable ? 'pointer' : 'default',
+                              background: isSelected ? 'var(--white)' : 'var(--blue-tint)',
+                              opacity: token.sweepable ? 1 : 0.5,
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              disabled={!token.sweepable}
+                              onChange={() => toggleToken(key)}
+                              style={{ width: '16px', height: '16px', accentColor: 'var(--blue-accent)', cursor: 'pointer' }}
+                            />
+                            <div style={{ flex: 1 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>{token.symbol}</span>
+                                <span style={{ fontSize: '14px', fontWeight: '600', color: amount > 0 ? 'var(--blue-accent)' : 'var(--text-muted)' }}>
+                                  ${amount.toFixed(2)}
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px' }}>
+                                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                  {token.sweepableAmount.toFixed(6)} sweepable
+                                  {token.gasCostEth ? ` · ${token.gasCostEth.toFixed(6)} reserved for gas` : ''}
+                                </span>
+                                {!token.sweepable && (
+                                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--blue-soft)', padding: '2px 8px', borderRadius: '6px' }}>
+                                    not enough for gas
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+
+                  {/* SWEEP BUTTON */}
+                  {selectedTotal > 0 && (
+                    <button
+                      onClick={async () => {
+                        addFinnMessage(`Ready to sweep $${selectedTotal.toFixed(2)} to Base. The fee will be $${Math.max(0.01, selectedTotal * 0.005).toFixed(2)}.\n\nBefore you confirm in your wallet — it will show a warning about an unrecognized contract. That\'s normal and expected. We built this together, you know exactly what you\'re signing.\n\nGetting the best route for your sweep...`);
+                        setSweeping(true);
+                        try {
+                          const sweepTargets = results!.flatMap(c =>
+                            c.tokens.filter(t => selected[`${c.chain}-${t.symbol}`]).map(t => ({
+                              fromChainId: c.chainId,
+                              fromToken: t.native ? '0x0000000000000000000000000000000000000000' : t.symbol,
+                              fromAmount: Math.floor(t.sweepableAmount * 1e18).toString(),
+                            }))
+                          );
+                          const quotes = await Promise.all(
+                            sweepTargets.map(target =>
+                              fetch('/api/sweep/execute', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ ...target, toChainId: '8453', toToken: '0x0000000000000000000000000000000000000000', fromAddress: address }),
+                              }).then(r => r.json())
+                            )
+                          );
+                          const errors = quotes.filter(q => q.error);
+                          const valid = quotes.filter(q => q.quote);
+                          if (valid.length === 0) {
+                            addFinnMessage(`Couldn\'t find a route for this sweep right now. This can happen with very small amounts or low-liquidity tokens. Try again in a moment.`);
+                          } else {
+                            addFinnMessage(`Got ${valid.length} route${valid.length > 1 ? 's' : ''} ready.${errors.length > 0 ? ` (${errors.length} token${errors.length > 1 ? 's' : ''} couldn\'t be routed and will be skipped)` : ''}\n\nCheck your wallet — you\'ll need to approve ${valid.length} transaction${valid.length > 1 ? 's' : ''}, one per network. Confirm each one and I\'ll track the progress.`);
+                          }
+                        } catch {
+                          addFinnMessage("Something went wrong getting the routes. Try again.");
+                        } finally {
+                          setSweeping(false);
+                        }
+                      }}
+                      style={{
+                        background: 'var(--blue-accent)', color: 'white', border: 'none',
+                        borderRadius: '12px', padding: '16px 28px', fontSize: '16px',
+                        fontWeight: '600', cursor: 'pointer', fontFamily: 'var(--font-sans)',
+                      }}
+                    >
+                      Sweep ${selectedTotal.toFixed(2)} to Base →
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT — FINN */}
+        <div style={{ position: 'sticky', top: '72px', background: 'var(--white)', border: '1px solid var(--blue-mist)', borderRadius: '20px', overflow: 'hidden' }}>
+          <div style={{ background: 'var(--blue-tint)', borderBottom: '1px solid var(--blue-mist)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '10px', overflow: 'hidden', border: '1.5px solid var(--blue-mist)', flexShrink: 0 }}>
+              <Image src="/Finn.png" alt="Finn" width={40} height={40} style={{ objectFit: 'cover', objectPosition: 'center top' }} />
+            </div>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>Finn</div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>DustSweep guide</div>
+            </div>
+          </div>
+
+          <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '480px', overflowY: 'auto' }}>
+            {messages.map((msg, i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                <div style={{
+                  maxWidth: '85%',
+                  background: msg.role === 'user' ? 'var(--blue-accent)' : 'var(--blue-tint)',
+                  color: msg.role === 'user' ? 'white' : 'var(--text-primary)',
+                  border: msg.role === 'assistant' ? '1px solid var(--blue-mist)' : 'none',
+                  borderRadius: msg.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                  padding: '10px 14px', fontSize: '14px', lineHeight: 1.6, whiteSpace: 'pre-wrap',
+                }}>
+                  {msg.content}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div style={{ display: 'flex' }}>
+                <div style={{ background: 'var(--blue-tint)', border: '1px solid var(--blue-mist)', borderRadius: '16px 16px 16px 4px', padding: '10px 14px', fontSize: '14px', color: 'var(--text-muted)' }}>
+                  Thinking...
+                </div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--blue-mist)', padding: '12px', display: 'flex', gap: '8px' }}>
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKey}
+              placeholder="Ask Finn anything..."
+              style={{
+                flex: 1, border: '1px solid var(--blue-mist)', borderRadius: '10px',
+                padding: '10px 14px', fontSize: '14px', fontFamily: 'var(--font-sans)',
+                color: 'var(--text-primary)', background: 'var(--white)', outline: 'none',
+              }}
+            />
+            <button
+              onClick={sendMessage}
+              disabled={loading || !input.trim()}
+              style={{
+                background: loading || !input.trim() ? 'var(--blue-mist)' : 'var(--blue-accent)',
+                color: 'white', border: 'none', borderRadius: '10px',
+                padding: '10px 16px', fontSize: '14px', fontWeight: '600',
+                cursor: loading || !input.trim() ? 'not-allowed' : 'pointer',
+              }}
+            >
+              →
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      {/* FOOTER */}
+      <div style={{ borderTop: '1px solid var(--blue-mist)', padding: '20px 24px', textAlign: 'center' }}>
+        <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+          Built on <span style={{ color: 'var(--blue-accent)', fontWeight: '600' }}>Base</span> · Nobody is born knowing this stuff.
+        </p>
+      </div>
+
+    </main>
+  );
+}
