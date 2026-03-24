@@ -52,6 +52,7 @@ export default function DustSweep() {
   const [results, setResults] = useState<ChainResult[] | null>(null);
   const [totalUsd, setTotalUsd] = useState(0);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const [amounts, setAmounts] = useState<Record<string, number>>({});
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
@@ -61,6 +62,7 @@ export default function DustSweep() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [sweeping, setSweeping] = useState(false);
+  const [sweepDone, setSweepDone] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -76,6 +78,7 @@ export default function DustSweep() {
     setScanning(true);
     setResults(null);
     setSelected({});
+    setSweepDone(false);
     addFinnMessage("Scanning all your wallets across 20 networks... give me a second 🔍");
 
     try {
@@ -98,6 +101,15 @@ export default function DustSweep() {
         });
       });
       setSelected(initialSelected);
+      const initialAmounts: Record<string, number> = {};
+      data.chains.forEach((c: ChainResult) => {
+        c.tokens.forEach((t: Token) => {
+          if (t.sweepable) {
+            initialAmounts[`${c.chain}-${t.symbol}`] = t.sweepableAmount;
+          }
+        });
+      });
+      setAmounts(initialAmounts);
 
       if (data.totalUsd < 1) {
         addFinnMessage("Good news and bad news. Good news: I scanned everything. Bad news: no dust worth sweeping found. Either you're very tidy or your balances are already on Base 🙌");
@@ -120,7 +132,10 @@ export default function DustSweep() {
     ? results.reduce((sum, c) =>
         sum + c.tokens.reduce((s, t) => {
           const key = `${c.chain}-${t.symbol}`;
-          return selected[key] ? s + (t.sweepableUsd ?? t.usdValue) : s;
+          if (!selected[key]) return s;
+          const chosenAmount = amounts[key] ?? t.sweepableAmount;
+          const ratio = t.sweepableAmount > 0 ? chosenAmount / t.sweepableAmount : 0;
+          return s + (t.sweepableUsd ?? t.usdValue) * ratio;
         }, 0), 0)
     : 0;
 
@@ -254,10 +269,27 @@ export default function DustSweep() {
                                 </span>
                               </div>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px' }}>
-                                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                                  {token.sweepableAmount.toFixed(6)} sweepable
-                                  {token.gasCostEth ? ` · ${token.gasCostEth.toFixed(6)} reserved for gas` : ''}
-                                </span>
+                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={token.sweepableAmount}
+                                    step="any"
+                                    value={amounts[key] ?? token.sweepableAmount}
+                                    disabled={!token.sweepable}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(e) => {
+                                      const val = parseFloat(e.target.value);
+                                      const clamped = Math.min(Math.max(0, isNaN(val) ? 0 : val), token.sweepableAmount);
+                                      setAmounts(prev => ({ ...prev, [key]: clamped }));
+                                    }}
+                                    style={{width: "110px", fontSize: "12px", padding: "2px 6px", border: "1px solid var(--blue-mist)", borderRadius: "6px", fontFamily: "var(--font-sans)", color: "var(--text-primary)", background: "var(--white)", outline: "none"}}
+                                  />
+                                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                                    max {token.sweepableAmount.toFixed(6)} {token.symbol}
+                                    {token.gasCostEth ? ` · ${token.gasCostEth.toFixed(6)} for gas` : ""}
+                                  </span>
+                                </div>
                                 {!token.sweepable && (
                                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--blue-soft)', padding: '2px 8px', borderRadius: '6px' }}>
                                     not enough for gas
@@ -271,8 +303,30 @@ export default function DustSweep() {
                     </div>
                   ))}
 
+
+                  {/* SWEEP AGAIN */}
+                  {sweepDone && (
+                    <button
+                      onClick={() => {
+                        setResults(null);
+                        setSelected({});
+                        setAmounts({});
+                        setSweepDone(false);
+                        addFinnMessage("Ready for another sweep! Hit Scan to check your wallets again.");
+                      }}
+                      style={{
+                        background: 'var(--blue-tint)', color: 'var(--blue-accent)',
+                        border: '2px solid var(--blue-accent)', borderRadius: '12px',
+                        padding: '14px 28px', fontSize: '15px', fontWeight: '600',
+                        cursor: 'pointer', fontFamily: 'var(--font-sans)',
+                      }}
+                    >
+                      🔄 Sweep again
+                    </button>
+                  )}
+
                   {/* SWEEP BUTTON */}
-                  {selectedTotal > 0 && (
+                  {selectedTotal > 0 && !sweepDone && (
                     <button
                       onClick={async () => {
                         if (!walletClient) {
@@ -286,7 +340,7 @@ export default function DustSweep() {
                             c.tokens.filter(t => selected[`${c.chain}-${t.symbol}`]).map(t => ({
                               fromChainId: parseInt(t.native ? c.chainId : c.chainId, 16),
                               fromToken: t.native ? '0x0000000000000000000000000000000000000000' : t.symbol,
-                              fromAmount: Math.floor(t.sweepableAmount * 1e18).toString(),
+                              fromAmount: Math.floor((amounts[`${c.chain}-${t.symbol}`] ?? t.sweepableAmount) * 1e18).toString(),
                             }))
                           );
                           const routeResults = await Promise.all(
@@ -311,13 +365,15 @@ export default function DustSweep() {
                           addFinnMessage(`Got ${validRoutes.length} route${validRoutes.length > 1 ? 's' : ''} ready.${errorCount > 0 ? ` (${errorCount} token${errorCount > 1 ? 's' : ''} couldn't be routed)` : ''}\n\nYour wallet will guide you through ${validRoutes.length} transaction${validRoutes.length > 1 ? 's' : ''} — it will ask to switch networks if needed. Confirm each one.`);
                           let completed = 0;
                           for (const route of validRoutes) {
+                            let routeCompleted = false;
                             try {
                               addFinnMessage(`Processing transaction ${completed + 1} of ${validRoutes.length}... check your wallet 👀`);
                               await executeRoute(route, {
                                 updateRouteHook: (updatedRoute) => {
                                   const step = updatedRoute.steps[0];
                                   const status = step?.execution?.status;
-                                  if (status === 'DONE') {
+                                  if (status === 'DONE' && !routeCompleted) {
+                                    routeCompleted = true;
                                     completed++;
                                     addFinnMessage(`✅ Transaction ${completed} complete!${completed < validRoutes.length ? '\n\nNext one coming up...' : ''}`);
                                   } else if (status === 'FAILED') {
@@ -327,7 +383,9 @@ export default function DustSweep() {
                                 },
                               });
                             } catch (routeErr: any) {
-                              if (routeErr?.message?.includes('rejected') || routeErr?.message?.includes('denied')) {
+                              if (routeCompleted) {
+                                // tx completada correctamente, el catch es ruido de lifi — ignorar
+                              } else if (routeErr?.message?.includes('rejected') || routeErr?.message?.includes('denied')) {
                                 addFinnMessage("Transaction cancelled. Nothing was sent. You can try again whenever you're ready.");
                                 break;
                               } else {
@@ -336,7 +394,8 @@ export default function DustSweep() {
                             }
                           }
                           if (completed > 0) {
-                            addFinnMessage(`🎉 Sweep complete! ${completed} transaction${completed > 1 ? 's' : ''} sent.\n\nYour funds are on their way to Base — usually 1-3 minutes depending on the network.\n\nWant to sweep again?`);
+                            addFinnMessage(`🎉 Sweep complete! ${completed} transaction${completed > 1 ? 's' : ''} sent.\n\nYour funds are on their way to Base — usually 1-3 minutes depending on the network.`);
+                            setSweepDone(true);
                           }
                         } catch (err: any) {
                           addFinnMessage(`Something went wrong: ${err?.message?.slice(0, 100) ?? 'unknown error'}. Try again.`);
