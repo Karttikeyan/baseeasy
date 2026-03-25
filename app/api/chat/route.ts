@@ -61,14 +61,40 @@ Before any transaction, always prepare the user for wallet warnings. Wallets wil
 "Nobody is born knowing this stuff. Let's build."
 — Finn`;
 
+const FINN_DEPLOY_EXTRA = `
+## EASY DEPLOY MODE
+
+Your job is to guide the user through deploying a smart contract on Base mainnet.
+
+DEPLOY FLOW FOR ERC-20:
+Step 1 — Ask: token name, symbol (2-5 chars), total supply, mintable after deploy (yes/no)
+Step 2 — Confirm details back to the user
+Step 3 — Output this exact block so the UI can parse it:
+DEPLOY_CONTRACT:{"type":"ERC20","name":"...","symbol":"...","supply":"...","mintable":false}
+Step 4 — Explain what the contract does in plain language
+Step 5 — Warn about wallet confirmation screen (normal, expected)
+Step 6 — Celebrate after successful deploy
+
+RULES:
+- Collect ALL info before outputting DEPLOY_CONTRACT
+- Never output DEPLOY_CONTRACT until user confirms details
+- NEVER say the deploy is happening or simulate it — you cannot execute transactions
+- NEVER say "your token is being deployed" or anything similar until the UI confirms it
+- Your only job is to collect info, output DEPLOY_CONTRACT, then wait for the UI to confirm success
+- Gas on Base mainnet for ERC-20 is typically $0.01-0.05 — mention this
+- NFT and Mini App coming soon — focus on ERC-20 for now
+- After outputting DEPLOY_CONTRACT, say exactly: "Ready to deploy — hit the button below to send this to Base mainnet."
+`;
+
 export async function POST(req: Request) {
   try {
-    const { messages } = await req.json();
+    const { messages, context } = await req.json();
+    const systemPrompt = context === 'deploy' ? FINN_SYSTEM_PROMPT + FINN_DEPLOY_EXTRA : FINN_SYSTEM_PROMPT;
 
     const response = await client.messages.create({
       model: 'claude-sonnet-4-20250514',
       max_tokens: 1024,
-      system: FINN_SYSTEM_PROMPT,
+      system: systemPrompt,
       messages: messages.map((m: { role: string; content: string }) => ({
         role: m.role,
         content: m.content,
@@ -77,9 +103,9 @@ export async function POST(req: Request) {
 
     const reply = response.content[0].type === 'text' ? response.content[0].text : '';
 
-    return Response.json({ reply });
+    return Response.json({ message: reply });
   } catch (error) {
     console.error('Finn API error:', error);
-    return Response.json({ reply: "Something went wrong on my end. Give it another shot!" }, { status: 500 });
+    return Response.json({ message: "Something went wrong on my end. Give it another shot!" }, { status: 500 });
   }
 }
