@@ -107,12 +107,20 @@ export default function Home() {
           <p style={{ fontSize: '18px', color: 'var(--text-secondary)', maxWidth: '520px', margin: '0 auto 32px', lineHeight: 1.6 }}>
             Sweep dust, track your wallet, deploy contracts and stay on top of your positions — all in one place, guided by Finn.
           </p>
-          <button
-            onClick={() => setOpen(true)}
-            style={{ background: 'var(--blue-accent)', color: 'white', border: 'none', borderRadius: '12px', padding: '14px 28px', fontSize: '16px', fontWeight: '600', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
-          >
-            Talk to Finn →
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'center' }}>
+            <button
+              onClick={() => setOpen(true)}
+              style={{ background: 'var(--blue-accent)', color: 'white', border: 'none', borderRadius: '12px', padding: '16px 32px', fontSize: '18px', fontWeight: '600', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
+            >
+              Talk to Finn →
+            </button>
+            <button
+              onClick={() => setOpen(!open)}
+              style={{ width: '92px', height: '92px', borderRadius: '16px', overflow: 'hidden', border: '2px solid var(--blue-accent)', cursor: 'pointer', background: 'none', padding: 0, flexShrink: 0 }}
+            >
+              <Image src="/Finn.png" alt="Finn" width={92} height={92} style={{ objectFit: 'cover', objectPosition: 'center top' }} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -167,7 +175,7 @@ export default function Home() {
 
         {/* CHAT PANEL */}
         {open && (
-          <div style={{ width: '500px', background: 'var(--white)', border: '1px solid var(--blue-mist)', borderRadius: '20px', boxShadow: '0 8px 32px rgba(0,0,0,0.10)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div style={{ width: '558px', height: '610px', background: 'var(--white)', border: '1px solid var(--blue-mist)', borderRadius: '20px', boxShadow: '0 8px 32px rgba(0,0,0,0.10)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
             {/* PANEL HEADER */}
             <div style={{ background: 'var(--blue-tint)', borderBottom: '1px solid var(--blue-mist)', padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -250,13 +258,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* FINN BUTTON */}
-        <button
-          onClick={() => setOpen(!open)}
-          style={{ width: '80px', height: '80px', borderRadius: '16px', overflow: 'hidden', border: '2px solid var(--blue-accent)', cursor: 'pointer', background: 'none', padding: 0 }}
-        >
-          <Image src="/Finn.png" alt="Finn" width={80} height={80} style={{ objectFit: 'cover', objectPosition: 'center top' }} />
-        </button>
+
 
       </div>
 
