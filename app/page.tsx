@@ -15,7 +15,6 @@ const modules = [
     name: 'DustSweep',
     desc: 'Consolida saldos pequeños dispersos en todas las redes. Un click, todo en Base.',
     fee: '0.5% por sweep',
-    badge: 'MVP · live soon',
     featured: true,
     href: '/dustsweep',
   },
@@ -23,8 +22,7 @@ const modules = [
     icon: '📊',
     name: 'WalletWrapped',
     desc: 'Tu historial onchain en lenguaje humano. P&L real, categorías, insights.',
-    fee: 'Plan Pro',
-    badge: 'próximamente',
+    fee: 'Gratis',
     featured: false,
     href: '/walletwrapped',
   },
@@ -33,7 +31,6 @@ const modules = [
     name: 'Easy Deploy',
     desc: 'Crea tokens, NFTs y contratos conversacionalmente. Sin código. Sin Remix.',
     fee: '0.001 ETH por deploy',
-    badge: 'próximamente',
     featured: false,
     href: '/deploy',
   },
@@ -41,8 +38,7 @@ const modules = [
     icon: '☀️',
     name: 'Daily Brief',
     desc: 'Copiloto matutino: posiciones, alertas y oportunidades en un solo lugar.',
-    fee: 'Incluido en Pro',
-    badge: 'próximamente',
+    fee: 'Gratis',
     featured: false,
     href: '/brief',
   },
@@ -144,15 +140,6 @@ export default function Home() {
                 transition: 'border-color 0.15s, box-shadow 0.15s',
                 height: '100%',
               }}>
-                <span style={{
-                  fontSize: '11px',
-                  background: m.featured ? 'var(--blue-soft)' : 'var(--blue-tint)',
-                  color: m.featured ? 'var(--blue-deep)' : 'var(--text-muted)',
-                  borderRadius: '6px',
-                  padding: '3px 10px',
-                  width: 'fit-content',
-                  fontWeight: '500',
-                }}>{m.badge}</span>
                 <span style={{ fontSize: '28px' }}>{m.icon}</span>
                 <span style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>{m.name}</span>
                 <span style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{m.desc}</span>
