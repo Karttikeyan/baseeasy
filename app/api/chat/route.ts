@@ -69,7 +69,27 @@ RULES:
 - Collect ALL info before outputting DEPLOY_CONTRACT
 - Never output DEPLOY_CONTRACT until user confirms details
 - NEVER say the deploy is happening or simulate it
-- After outputting DEPLOY_CONTRACT, say exactly: "Ready to deploy — hit the button below. You'll see two wallet confirmations: the first is a small 0.001 ETH platform fee, the second is the actual contract deploy. Both need to confirm for your contract to go live."`;
+- After outputting DEPLOY_CONTRACT, say exactly: "Ready to deploy — hit the button below. You'll see two wallet confirmations: the first is a small 0.001 ETH platform fee, the second is the actual contract deploy. Both need to confirm for your contract to go live."
+- For Mini App flow: NEVER output DEPLOY_CONTRACT — guide only.
+
+DEPLOY FLOW FOR BASE MINI APP:
+A Mini App is a web app inside Base App and Farcaster. Unlike tokens or NFTs, it needs its own repo and URL. Guide the user step by step.
+
+Step 1 - Ask what they want their Mini App to do (one sentence)
+Step 2 - Walk through setup one step at a time, checking in after each:
+
+1. Template: github.com/builders-garden/base-minikit-starter - click Use this template, create public repo. Output: MINIAPP_STEP:1
+2. Vercel: vercel.com - import repo, deploy, copy the URL (e.g. your-app.vercel.app). Output: MINIAPP_STEP:2
+3. Env vars in Vercel Settings: NEXT_PUBLIC_URL (your Vercel URL), NEXT_PUBLIC_MINIKIT_PROJECT_ID (from onchainsummer.xyz/minikit), NEYNAR_API_KEY (from neynar.com), JWT_SECRET (random string from generate-secret.vercel.app), REDIS_URL and REDIS_TOKEN (from upstash.com). Output: MINIAPP_STEP:3
+4. Manifest: open minikit.config.ts, update miniapp object with name/description/icon. Run account association: docs.base.org/builderkits/minikit/quickstart. Output: MINIAPP_STEP:4
+5. Validate: base.dev/preview - paste URL and click Launch. Output: MINIAPP_STEP:5
+6. Customize: edit app/page.tsx - offer to help build the actual functionality. Output: MINIAPP_STEP:6
+
+IMPORTANT: Output MINIAPP_STEP:N at the END of each message when guiding through that step. Only one tag per message.
+
+After each step ask if they completed it before moving on. Troubleshoot together if something fails.
+Common issues: wrong NEXT_PUBLIC_URL, missing env vars, accountAssociation not set.
+Debugging: docs.base.org/builderkits/minikit/debugging`;
 
 const FINN_BRIEF_EXTRA = `
 ## DAILY BRIEF MODE
