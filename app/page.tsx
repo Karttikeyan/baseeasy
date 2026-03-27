@@ -68,7 +68,7 @@ export default function Home() {
         body: JSON.stringify({ messages: [...messages, userMessage] }),
       });
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: data.message }]);
     } catch {
       setMessages((prev) => [...prev, { role: 'assistant', content: "Something went wrong. Try again." }]);
     } finally {

@@ -19,7 +19,7 @@ export default function EasyDeploy() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [deployContract, setDeployContract] = useState<{type:string,name:string,symbol:string,supply:string,mintable:boolean}|null>(null);
+  const [deployContract, setDeployContract] = useState<{type:string,name:string,symbol:string,supply?:string,mintable?:boolean,maxSupply?:string,mintPrice?:string}|null>(null);
   const [deploying, setDeploying] = useState(false);
   const [deployedAddress, setDeployedAddress] = useState<string|null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,9 @@ export default function EasyDeploy() {
     setDeploying(true);
     try {
       // 1. Pedir bytecode + ABI al backend
-      const res = await fetch('/api/deploy/erc20', {
+      const isNFT = deployContract.type === 'ERC721';
+      const endpoint = isNFT ? '/api/deploy/nft' : '/api/deploy/erc20';
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(deployContract),
@@ -46,21 +48,26 @@ export default function EasyDeploy() {
       if (!data.bytecode) throw new Error('No bytecode received');
 
       // 2. Encodear constructor args
-      const { encodeDeployData, createPublicClient, http } = await import('viem');
+      const { encodeDeployData, createPublicClient, http, parseEther } = await import('viem');
       const { base } = await import('viem/chains');
-
+      const args = isNFT ? [
+        data.constructorArgs.name,
+        data.constructorArgs.symbol,
+        BigInt(data.constructorArgs.maxSupply),
+        parseEther(data.constructorArgs.mintPrice || '0'),
+        walletClient.account.address,
+      ] : [
+        data.constructorArgs.name,
+        data.constructorArgs.symbol,
+        BigInt(data.constructorArgs.initialSupply),
+        data.constructorArgs.mintable,
+        walletClient.account.address,
+      ];
       const deployData = encodeDeployData({
         abi: data.abi,
         bytecode: data.bytecode,
-        args: [
-          data.constructorArgs.name,
-          data.constructorArgs.symbol,
-          BigInt(data.constructorArgs.initialSupply),
-          data.constructorArgs.mintable,
-          walletClient.account.address,
-        ],
+        args,
       });
-
       // 3. Enviar tx desde la wallet del usuario
       const txHash = await walletClient.sendTransaction({
         data: deployData,
@@ -75,7 +82,21 @@ export default function EasyDeploy() {
       if (receipt.contractAddress) {
         setDeployedAddress(receipt.contractAddress);
         setDeployContract(null);
-        setMessages(prev => [...prev, { role: 'assistant', content: `There it is. 🎉 Your token is live on Base.\n\nContract: ${receipt.contractAddress}\n\nGo check it on Basescan — that's your token, on-chain, forever.` }]);
+        const successMsg = isNFT
+          ? `There it is. 🎉 Your NFT collection is live on Base.\n\nContract: ${receipt.contractAddress}\n\nGo check it on Basescan — that's your collection, on-chain, forever.`
+          : `There it is. 🎉 Your token is live on Base.\n\nContract: ${receipt.contractAddress}\n\nGo check it on Basescan — that's your token, on-chain, forever.`;
+        const updatedMessages = [...messages, { role: 'assistant' as const, content: successMsg }];
+        setMessages(updatedMessages);
+        if (isNFT) {
+          const metadataPrompt = { role: 'user' as const, content: `The NFT collection was deployed successfully at ${receipt.contractAddress}. Now guide me through adding images and metadata to my collection.` };
+          const metaRes = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages: [...updatedMessages, metadataPrompt], context: 'deploy' }),
+          });
+          const metaData = await metaRes.json();
+          setMessages(prev => [...prev, { role: 'assistant', content: metaData.message }]);
+        }
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
@@ -192,8 +213,13 @@ export default function EasyDeploy() {
                 {[
                   { label: 'Name', value: deployContract.name },
                   { label: 'Symbol', value: deployContract.symbol },
-                  { label: 'Supply', value: Number(deployContract.supply).toLocaleString() },
-                  { label: 'Mintable', value: deployContract.mintable ? 'Yes' : 'No' },
+                  ...(deployContract.type === 'ERC721' ? [
+                    { label: 'Max Supply', value: Number(deployContract.maxSupply).toLocaleString() },
+                    { label: 'Mint Price', value: `${deployContract.mintPrice || '0'} ETH` },
+                  ] : [
+                    { label: 'Supply', value: Number(deployContract.supply).toLocaleString() },
+                    { label: 'Mintable', value: deployContract.mintable ? 'Yes' : 'No' },
+                  ]),
                 ].map(item => (
                   <div key={item.label} style={{ background: 'var(--white)', borderRadius: '10px', padding: '10px 14px' }}>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '2px' }}>{item.label}</div>
