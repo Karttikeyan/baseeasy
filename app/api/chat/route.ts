@@ -69,7 +69,7 @@ RULES:
 - Collect ALL info before outputting DEPLOY_CONTRACT
 - Never output DEPLOY_CONTRACT until user confirms details
 - NEVER say the deploy is happening or simulate it
-- After outputting DEPLOY_CONTRACT, say exactly: "Ready to deploy — hit the button below to send this to Base mainnet."`;
+- After outputting DEPLOY_CONTRACT, say exactly: "Ready to deploy — hit the button below. You'll see two wallet confirmations: the first is a small 0.001 ETH platform fee, the second is the actual contract deploy. Both need to confirm for your contract to go live."`;
 
 const FINN_BRIEF_EXTRA = `
 ## DAILY BRIEF MODE

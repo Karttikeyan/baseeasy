@@ -68,7 +68,17 @@ export default function EasyDeploy() {
         bytecode: data.bytecode,
         args,
       });
-      // 3. Enviar tx desde la wallet del usuario
+      // 3. Cobrar fee de 0.001 ETH a BaseEasy antes del deploy
+      const publicClient = createPublicClient({ chain: base, transport: http() });
+      const feeTxHash = await walletClient.sendTransaction({
+        to: '0xAC3a89EA9dA567e86E97FEe815b90b804dd2fc55' as `0x${string}`,
+        value: parseEther('0.001'),
+        account: walletClient.account,
+        chain: base,
+      });
+      await publicClient.waitForTransactionReceipt({ hash: feeTxHash });
+
+      // 4. Enviar tx del contrato desde la wallet del usuario
       const txHash = await walletClient.sendTransaction({
         data: deployData,
         account: walletClient.account,
@@ -76,7 +86,6 @@ export default function EasyDeploy() {
       });
 
       // 4. Esperar confirmación
-      const publicClient = createPublicClient({ chain: base, transport: http() });
       const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
 
       if (receipt.contractAddress) {
