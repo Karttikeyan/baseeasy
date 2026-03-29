@@ -38,6 +38,8 @@ export async function POST(req: NextRequest) {
       fromAmount,
       fromAddress,
       slippage: '0.03',
+      integrator: 'baseeasy',
+      fee: '0.005',
     });
 
     const url = `https://li.quest/v1/quote?${params}`;
